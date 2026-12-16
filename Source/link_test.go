@@ -28,18 +28,25 @@ func TestWireFrames(t *testing.T) {
 		{"heaterDown", "23", "PAR 1 0 0 0 -23 0"},
 		{"heaterAdjust", "", "MOI 0"},
 		{"magnetMove", "-30", "PAR 1 0 -30 0 0 0"},
-		{"magnetAdjust", "", "MOM 0"},
+		// §7.1.10: magnets may only be sent to 0 from a negative position.
+		{"magnetAdjust", "", "MOM 1"},
 		{"shieldMove", "+10", "PAR 1 0 0 0 0 +10"},
 		{"shieldIn", "", "MOS 1"},
 		{"shieldOut", "", "MOS 0"},
 		{"roundMove", "8", "MOR 8"},
 		{"roundAdjust", "+20", "PAR 1 +20 0 0 0 0"},
+		{"restoreOffsets", "0 -20 0 +550 -10", "PAR 1 0 -20 0 +550 -10"},
 		{"ack", "", "EAK"},
 		{"tempStart", "", "TEM 50 2700"},
 		{"tempCool", "", "TEM 15 2500"},
 		{"tempEnd", "", "TEM 0 0"},
 	}
-	covered := map[string]bool{}
+	// §7.1.11.1: Abort is a bare ESC, needs no confirmation and has no CR LF.
+	covered := map[string]bool{"abort": true}
+	if got, err := frame(Request{Op: "send", Action: "abort"}); err != nil || got != "\x1b" {
+		t.Fatalf("abort: got %q (%v), want %q", got, err, "\x1b")
+	}
+	requireRejection(t, Request{Op: "send", Action: "abort", Value: "1", Confirm: true})
 	for _, tc := range cases {
 		covered[tc.action] = true
 		t.Run(tc.action, func(t *testing.T) {
@@ -74,6 +81,10 @@ func TestFrameValidation(t *testing.T) {
 		{[]string{"roundMove"}, []string{"1", "2", "3", "4", "5", "6", "7", "8"}, []string{"", "0", "9", "01", "10", "-2"}},
 		{[]string{"magnetMove", "shieldMove", "roundAdjust"}, []string{"-30", "-20", "-10", "+10", "+20", "+30"}, []string{"", "-40", "0", "10", "+0", "+15", "+40"}},
 		{[]string{"check", "version", "ack", "tempStart"}, []string{""}, []string{"1", " "}},
+		{[]string{"restoreOffsets"},
+			[]string{"+1 0 0 0 0", "0 0 0 0 -1", "+32767 -32768 0 0 0", "+20 -180 -1995 +520 +50"},
+			[]string{"", "0 0 0 0 0", "1 0 0 0 0", "+01 0 0 0 0", "+0 0 0 0 0", "+32768 0 0 0 0", "-32769 0 0 0 0",
+				"+1 0 0 0", "+1 0 0 0 0 0", "+1  0 0 0 0", " +1 0 0 0 0", "+1 0 0 0 0 ", "+1,0,0,0,0", "+999999 0 0 0 0"}},
 	} {
 		for _, action := range tc.actions {
 			r := Request{Action: action, Confirm: true}
@@ -278,6 +289,42 @@ func TestDriverNeverRetriesWriteFailure(t *testing.T) {
 			t.Fatalf("closes %d writes %q", p.closes, p.writes)
 		}
 	}
+}
+
+func TestDriverSavedOffsets(t *testing.T) {
+	stored := ""
+	f := startDriver(t, Driver{
+		load: func() (string, error) { return `{"711-83136":{"offsets":[1,2,3,4,5]}}`, nil },
+		store: func(text string) error {
+			if text == "fail" {
+				return errors.New("disk full")
+			}
+			stored = text
+			return nil
+		},
+	})
+	// Saved offsets work with no port open.
+	f.in <- Request{Op: "loadOffsets"}
+	if got := f.expect("savedOffsets").Data; !strings.Contains(got, "711-83136") {
+		t.Fatalf("load: %q", got)
+	}
+	f.in <- Request{Op: "storeOffsets", Text: `{"a":1}`}
+	f.expect("offsetsStored")
+	f.in <- Request{Op: "storeOffsets", Text: "fail"}
+	if got := f.expect("storeError").Data; !strings.Contains(got, "disk full") {
+		t.Fatalf("store error: %q", got)
+	}
+	f.stop()
+	if stored != `{"a":1}` {
+		t.Fatalf("stored %q", stored)
+	}
+	g := startDriver(t, Driver{load: func() (string, error) { return "", errors.New("denied") }})
+	g.in <- Request{Op: "loadOffsets"}
+	if got := g.expect("error").Data; !strings.Contains(got, "denied") {
+		t.Fatalf("load error: %q", got)
+	}
+	g.in <- Request{Op: "storeOffsets", Text: "{}"}
+	g.expect("storeError")
 }
 
 func TestDriverScanAndExportFailures(t *testing.T) {

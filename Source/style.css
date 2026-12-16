@@ -37,6 +37,8 @@ header button{height:35px;font-size:13px}
 select,input{background:#101620;flex:1;padding:0 10px;font-weight:400}
 select{cursor:pointer}
 #connect{width:100%;margin:12px 0;height:42px}
+#abort{width:100%;height:42px;margin:0 0 12px;color:#ffd9d4;background:#4a2024;border-color:#8c3b40;font-weight:650}
+#abort:enabled:hover{background:#63292e;border-color:#c0545a}
 .specs{font-size:12px;justify-content:center;color:var(--muted);gap:7px}
 .specs b{color:#62748d}
 hr{margin:21px 0 19px;border:0;border-top:1px solid var(--line)}
@@ -86,12 +88,17 @@ dialog::backdrop{background:#01060ebd;backdrop-filter:blur(3px)}
 #content button{width:100%;justify-content:space-between;margin-top:8px}
 #content button code{background:transparent;margin:0;padding:0}
 #content b{color:var(--ink)}
+#content table{width:100%;border-collapse:collapse;margin:12px 0;font:13px var(--mono)}
+#content th,#content td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}
+#content th{font:600 12px 'Segoe UI',Arial,sans-serif;color:var(--muted)}
+#content th:first-child,#content td:first-child{text-align:left;font-family:'Segoe UI',Arial,sans-serif}
+#content button:disabled code{color:var(--muted)}
 .temp{flex:1;padding:12px;border-radius:8px;background:#101620}
 .temp strong{display:block;font:22px var(--mono);margin-top:6px}
 .thermal{grid-template-columns:repeat(3,1fr)}
 @media(max-height:780px){header{padding:9px 18px}main{padding:14px 17px;gap:14px}#workspace{padding:17px 20px}.instrument svg{height:110px}.sidebody{padding:14px 16px}hr{margin:14px 0}#identity{margin:4px 0 14px}h3~button{height:34px}nav button{height:48px}.toolbar{padding:10px 15px}.caption{margin-bottom:12px}section{gap:12px}}
 @media(max-width:1030px){nav button{flex-direction:column;gap:3px;height:60px;font-size:12px}.field+.field{margin:0;padding-left:12px}.values button{padding:0 7px;font-size:13px}.toolbar{gap:4px;padding:10px 12px}#workspace{padding:16px}.info{padding:10px 14px}}
-@media(max-width:880px),(max-height:630px){body{height:auto;min-height:100vh}main{grid-template-columns:minmax(0,1fr)}.instrument{display:none}aside .sidebody{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}aside label,aside hr,aside h3{display:none}#identity,#connect,h3~button{margin:0}.specs{grid-column:1/-1}.terminal{min-height:330px;max-height:50vh}header{padding:12px 15px;gap:9px}section{min-height:auto}}
+@media(max-width:880px),(max-height:630px){body{height:auto;min-height:100vh}main{grid-template-columns:minmax(0,1fr)}.instrument{display:none}aside .sidebody{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}aside label,aside hr,aside h3{display:none}#identity,#connect,#abort,h3~button{margin:0}.specs{grid-column:1/-1}.terminal{min-height:330px;max-height:50vh}header{padding:12px 15px;gap:9px}section{min-height:auto}}
 @media(max-width:600px){.brand{font-size:18px}.brand small,#mode svg,.toolbar h2 svg{display:none}header{flex-wrap:wrap}.values{flex-wrap:wrap}.field{flex-basis:100%}.field+.field{padding:0;border:none}.toolbar h2{font-size:14px}.toolbar button{padding:0 7px}.toolbar select{max-width:82px}main{padding:10px}nav{padding:0}nav button{font-size:11px;padding:0}#log{padding:8px;font-size:12px}.line{grid-template-columns:86px 28px 1fr}.line time{font-size:11px}.thermal{grid-template-columns:1fr}#status{font-size:12px}.sidebody h1{font-size:17px}.meta{font-size:11px}.sidebody button{font-size:12px;padding:0 7px}#mode{padding:0 8px}}
 .field>select+.stack{margin-top:11px}
 @media(max-width:359px){.sidebody button svg{display:none}.sidebody button{padding:0 3px}#mode{font-size:11px}}

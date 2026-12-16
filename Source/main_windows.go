@@ -47,6 +47,56 @@ func save(text string) (string, error) {
 	return f.Name(), nil
 }
 
+// Saved offsets live in %AppData%\K-Link\saved-offsets.json, keyed by
+// instrument serial number. The page owns the format; this side only
+// checks that it is JSON and replaces the file in one step.
+func offsetsFile() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "K-Link", "saved-offsets.json"), nil
+}
+
+func loadOffsets() (string, error) {
+	name, err := offsetsFile()
+	if err != nil {
+		return "", err
+	}
+	b, err := os.ReadFile(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return "{}", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !json.Valid(b) {
+		return "", errors.New(name + " is not valid JSON")
+	}
+	return string(b), nil
+}
+
+func storeOffsets(text string) error {
+	if len(text) > 1<<20 {
+		return errors.New("Saved offsets exceed 1 MiB")
+	}
+	if !json.Valid([]byte(text)) {
+		return errors.New("Saved offsets are not valid JSON")
+	}
+	name, err := offsetsFile()
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+		return err
+	}
+	tmp := name + ".tmp"
+	if err = os.WriteFile(tmp, []byte(text), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, name)
+}
+
 func main() {
 	windows.SetDefaultDllDirectories(windows.LOAD_LIBRARY_SEARCH_SYSTEM32)
 	base, _ := os.UserCacheDir()
@@ -73,7 +123,7 @@ func main() {
 	done := make(chan struct{})
 	stopped := make(chan struct{})
 	token := rand.Text()
-	d := Driver{list: ports, open: openPort, save: save, emit: func(e Event) {
+	d := Driver{list: ports, open: openPort, save: save, load: loadOffsets, store: storeOffsets, emit: func(e Event) {
 		b, _ := json.Marshal(e)
 		w.Dispatch(func() { w.Eval("window.onLinkEvent?.(" + string(b) + ")") })
 	}}

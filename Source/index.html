@@ -53,12 +53,14 @@
    <label for="port">Serial port</label>
    <div class="row"><select id="port"></select><button class="icon" id="scan" title="Refresh ports" aria-label="Refresh ports" data-icon="refresh"></button></div>
    <button id="connect" class="primary"></button>
+   <button id="abort" data-icon="stop" title="Send the instrument's immediate stop (Esc). No confirmation." disabled>Abort</button>
    <div class="specs">9600 baud <b>·</b> 8N1 <b>·</b> XON/XOFF</div>
    <hr>
    <h3>Diagnostics</h3>
    <button id="read" data-icon="report">Read offsets</button>
    <button id="repeat" data-icon="repeat">Check stability ×5</button>
    <button id="reports" data-icon="list">More reports</button>
+   <button id="backup" data-icon="save">Save / restore offsets</button>
    <button id="ack" data-icon="alert">Acknowledge error</button>
   </div>
  </aside>

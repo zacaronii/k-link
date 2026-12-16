@@ -25,6 +25,16 @@ The Windows app also has a Simulator button. You can switch modes only while dis
 * Hardware controls can cause real movement or heating. Review the selected port, instrument identity and command before confirmation. A command timeout does not establish whether the instrument acted. Check the instrument before reconnecting. Do not repeat an uncertain adjustment. End check requests room temperature and stops reporting. A block can remain hot.
 * The temperature tab shows the last reported readings and time. The serial log shows 600 entries for the selected filter. Export includes up to 5,000 recent entries across all filters. Logs remain in memory until cleared or closed unless exported.
 
+#Changes after the 2.0 release
+
+Made after a review against the KingFisher Flex Service Manual v1.1 and logs from a Flex running firmware 1.01.0. Not yet tested on the instrument.
+
+* Abort. A new Abort button sends the instrument's immediate stop, the Esc character from section 7.1.11.1, without a confirmation dialog. It works during a pending command or an error. The Flex cancels the current command, drives the head and magnets up and the heater down, turns the turntable to position 1 and clears any error. It does not change the temperature setting.
+* Raise magnets. The Magnet tab's Move to zero button sent MOM 0. Section 7.1.10 only allows a move to 0 or below from a negative position, so the Flex refused it with error 12 in normal use. The button is now Raise magnets and sends MOM 1, 0.1 mm below the top position.
+* Fan cool. The Cool · 15 °C button is now Fan cool · set 15 °C. The heating block cannot cool below room temperature. A 15 °C setpoint stops heating and lets the heater fan run while the block is more than 3 °C above ambient.
+* Save / restore offsets. A new button keeps one saved copy of the five calibration offsets per instrument serial number, in %AppData%\K-Link\saved-offsets.json on the PC. Restore sets all five back to the saved values in one PAR 1 command and verifies them by readback. Factory settings sets all five to 0, the manufacturer's starting value from section 7.1.11.11. That clears the calibration, so the instrument stays misaligned until it is recalibrated. Acceleration and temperature parameters are not changed.
+* Error 12, Cannot move, means a command broke a movement rule in section 7.1.10. The turntable cannot rotate while the heater is up. The shield cannot move under the tips unless the head and magnets are up.
+
 #Verification and scope
 
 The x64 executable was cross-compiled on Linux. Platform-independent Go tests with race detection, Windows-targeted static analysis and ten Chromium tests using a simulator or mocked Windows messages passed. Real Windows startup, COM driver behavior, flow control under load, firmware differences, thermal behavior, calibration and movement need physical validation. No vendor certification or comprehensive command-set support is claimed.
