@@ -3,6 +3,7 @@
 Install Python's playwright package and set CHROMIUM to a Chromium executable
 if it isn't /usr/bin/chromium. Run with python test_ui.py.
 """
+import json
 import os
 import re
 import unittest
@@ -42,9 +43,11 @@ class SimulatorTest(unittest.TestCase):
         if self._testMethodName.startswith('test_bridge_'):
             self.page.evaluate('''() => {
                 window.requests = [];
+                window.records = [];
+                const kept = ['logStart', 'logAppend', 'logEnd', 'history', 'openRecords'];
                 window.linkRequest = async (key, r) => {
                     if(key !== 'mock-key') throw Error('Missing session token');
-                    requests.push(r);
+                    (kept.includes(r.Op) ? records : requests).push(r);
                 };
             }''')
             self.page.set_content(simulator('mock-key'))
@@ -115,9 +118,11 @@ class SimulatorTest(unittest.TestCase):
             self.assertEqual(request['Action'], action)
         return request
 
-    def bridge_connect(self):
+    def bridge_connect(self, saved=None):
         self.request('scan')
         self.request('loadOffsets')
+        if saved is not None:
+            self.event('savedOffsets', saved)
         self.event('ports', Ports=['COM3', 'COM12'])
         expect(self.at('#connect')).to_be_disabled()
         self.at('#port').select_option('COM12')
@@ -297,7 +302,11 @@ class SimulatorTest(unittest.TestCase):
         expect(self.at('#content')).to_contain_text('Read offsets first')
         self.at('#cancel').click()
         original = self.read()
+        # The first read keeps an automatic copy, so Save asks to replace it.
+        expect(self.at('#log')).to_contain_text('saved automatically as a starting point')
         self.backup('save')
+        expect(self.at('#title')).to_have_text('Replace the saved offsets?')
+        self.at('#ok').click()
         expect(self.at('#log')).to_contain_text('Saved offsets for DEMO')
         self.tab('magnet')
         self.at('#amount').select_option('+30')
@@ -324,6 +333,63 @@ class SimulatorTest(unittest.TestCase):
         self.ready()
         self.tab('head')
         self.assertEqual(self.offset(), original)
+
+    def records(self, op):
+        return self.page.evaluate('op => records.filter(r => r.Op === op)', op)
+
+    def test_bridge_session_log_and_history(self):
+        self.bridge_connect('{}')
+        self.assertEqual([r['Text'] for r in self.records('logStart')], ['711-20'])
+        self.event('logStarted', r'C:\Users\tech\Documents\K-Link\Logs\K-Link-711-20-x.txt')
+        expect(self.at('#log')).to_contain_text('being saved automatically')
+        self.at('#read').click()
+        self.request('send', 'check')
+        self.event('tx', 'REP 1')
+        self.event('data', 'REP\r\nREP 1 1 2 3 4 5\r\nREP END 0\r\n')
+        self.ready()
+        # First read on this PC keeps an automatic copy.
+        stored = self.request('storeOffsets')
+        self.assertIn('"automatic": true', stored['Text'])
+        self.event('offsetsStored')
+        self.tab('heater')
+        self.at('#amount').fill('500')
+        self.at('[data-action="heaterDown"]').click()
+        self.at('#ok').click()
+        expect(self.at('#title')).to_have_text('Large offset change')
+        self.at('#ok').click()
+        self.request('send', 'heaterDown')
+        self.event('tx', 'PAR 1 0 0 0 -500 0')
+        self.event('data', 'PAR\r\nPAR END 0\r\n')
+        self.request('send', 'check')
+        self.event('tx', 'REP 1')
+        self.event('data', 'REP\r\nREP 1 1 2 3 -496 5\r\nREP END 0\r\n')
+        self.ready()
+        history = [json.loads(r['Text'])['Fields'] for r in self.records('history')]
+        self.assertEqual(history[0][1], 'Automatic backup on first connection')
+        self.assertEqual(history[1][1:], ['Heater offset -500', 'PAR 1 0 0 0 -500 0',
+                                          '1 2 3 4 5', '1 2 3 -496 5', 'Verified by readback'])
+        self.at('#connect').click()
+        self.request('send', 'quit')
+        self.event('tx', 'QIT')
+        self.event('data', 'QIT\r\nQIT END 0\r\n')
+        self.request('close')
+        self.event('closed')
+        self.page.wait_for_function("records.some(r => r.Op === 'logEnd')")
+        text = ''.join(r['Text'] for r in self.records('logAppend'))
+        self.assertIn('PAR 1 0 0 0 -500 0', text)
+        self.assertIn('Port closed.', text)
+
+    def test_bridge_error_explanations(self):
+        self.bridge_connect()
+        self.tab('round')
+        self.at('[data-action="roundMove"]').click()
+        self.at('#ok').click()
+        self.request('send', 'roundMove')
+        self.event('tx', 'MOR 1')
+        self.event('data', 'MOR\r\nMOR END 12\r\n')
+        expect(self.at('#notice')).to_contain_text('turntable cannot turn while the heater is up')
+        expect(self.at('#notice')).to_contain_text('Acknowledge error')
+        expect(self.at('#status')).to_contain_text('Movement not allowed')
 
     def test_bridge_saved_offsets_storage(self):
         self.request('scan')

@@ -106,10 +106,11 @@ dialog::backdrop{background:#01060ebd;backdrop-filter:blur(3px)}
 @media(max-width:600px){.brand{font-size:18px}.brand small,#mode svg,.toolbar h2 svg{display:none}header{flex-wrap:wrap}.values{flex-wrap:wrap}.field{flex-basis:100%}.field+.field{padding:0;border:none}.toolbar h2{font-size:14px}.toolbar button{padding:0 7px}.toolbar select{max-width:82px}main{padding:10px}nav{padding:0}nav button{font-size:11px;padding:0}#log{padding:8px;font-size:12px}.line{grid-template-columns:86px 28px 1fr}.line time{font-size:11px}.thermal{grid-template-columns:1fr}#status{font-size:12px}.sidebody h1{font-size:17px}.meta{font-size:11px}.sidebody button{font-size:12px;padding:0 7px}#mode{padding:0 8px}}
 .field>select+.stack{margin-top:11px}
 @media(max-width:359px){.sidebody button svg{display:none}.sidebody button{padding:0 3px}#mode{font-size:11px}}
+@media(max-width:600px){#records{font-size:0;gap:0;width:32px;padding:0;justify-content:center}}
 </style></head>
 <body>
 <header>
- <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0</small></div>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0.2</small></div>
  <span id="status" role="status">Disconnected</span>
  <button id="mode"></button>
  <button id="help" title="Help" aria-label="Help" class="icon" data-icon="help"></button>
@@ -181,7 +182,8 @@ dialog::backdrop{background:#01060ebd;backdrop-filter:blur(3px)}
     <select id="filter" aria-label="Filter log"><option value="">All traffic</option><option value="TX">Sent</option><option value="RX">Received</option><option value="ERR">Issues</option></select>
     <button class="icon" id="follow" title="Follow latest" aria-label="Follow latest" data-icon="bottom" aria-pressed="true"></button>
     <button class="icon" id="clear" title="Clear log" aria-label="Clear log" data-icon="trash"></button>
-    <button id="export" data-icon="download">Export</button>
+    <button id="records" data-icon="save" title="Open Documents\K-Link: session logs, calibration history and saved offsets">Records</button>
+<button id="export" data-icon="download">Export</button>
    </div>
    <div id="log" tabindex="0" aria-label="Serial traffic"></div>
    <div class="meta"><span id="counts"></span><span id="pending"></span></div>
@@ -255,6 +257,34 @@ const labels={head:'Head',magnet:'Magnet',heater:'Heater',shield:'Shield',round:
 const order=['round','magnet','head','heater','shield'];
 const faults=['','Unknown command','Head position error','Turntable position error','Magnet lift error','Heater lift error','Shield position error','Serial number already set','Invalid argument','Stored parameters lost','Address or protocol conflict','Internal error','Movement not allowed','Tip comb missing','Magnets missing','Command cannot be recorded','Insufficient memory'];
 const msg=code=>code===100?'Timer expired':faults[code]||'Unknown instrument status';
+// What each status means and what to check, in plain words for the person at
+// the instrument. Only what service manual 7.1.10 and 7.1.11.3 say.
+const position='The Flex reports that this part did not reach its position. Check that nothing blocks it. If it repeats, the part needs checking with the section 8 procedures.';
+const advice={
+ 1:'The Flex did not recognise the command. Export the log and report it: K-Link and the instrument firmware may not match.',
+ 2:position,3:position,4:position,5:position,6:position,
+ 7:'The serial number is already set and cannot be changed.',
+ 8:'The Flex rejected a value in the command. Export the log and report it.',
+ 9:'The Flex has lost its stored settings, which include the calibration offsets. Offsets saved on this PC can be restored afterwards.',
+ 10:'The instrument address is already set.',
+ 11:'Internal instrument error.',
+ 12:'The Flex refused the move because it breaks one of its movement rules.',
+ 13:'No plastic tips (tip comb) are attached to the head. The Flex limits how far the head and magnets can move without them.',
+ 14:'The magnets are not attached to the magnet lift. The Flex limits how far the head and magnets can move without them.',
+ 15:'The command cannot be recorded into a protocol.',
+ 16:'Not enough instrument memory for this operation.',
+ 100:'A timer had already expired. This is only a warning.',
+};
+const rules={
+ MOR:'The turntable cannot turn while the heater is up.',
+ MOS:'The tip shield cannot turn under the tips unless the head and the magnets are up.',
+ MOH:'The head cannot go down unless the tip shield is out of the way.',
+ MOM:'The magnets cannot go down without the tips and magnets attached, and can only go to 0 or below 0 when they start below 0.',
+};
+const explain=(code,id)=>(advice[code]||'Unknown instrument status. Export the log and report it.')+
+ (code===12?' '+(rules[id]?'Rule for this move: '+rules[id]:'See service manual 7.1.10.')+' Abort returns every part to its safe position (head and magnets up, heater down, turntable at 1).':'');
+const report=(code,id,blocking)=>(code===100?'Warning':'Error')+' '+code+' from '+id+': '+msg(code)+'. '+explain(code,id)+
+ (blocking?' The Flex ignores other commands until you click Acknowledge error.':'');
 let demo=!native,phase='off',tab='head',identified='',offsets=null,temps=null,lastTemp='',fault=0,scanning=false;
 let pending=null,remaining=0,baseline='',fragment='',verify=null,saveTimer=null;
 let entries=[],tx=0,rx=0,follow=true,dialogAction=null;
@@ -264,8 +294,30 @@ let snapshots={},pendingSnapshots=null;
 const clock=()=>{const now=new Date();return now.toTimeString().slice(0,8)+'.'+String(now.getMilliseconds()).padStart(3,'0')};
 // The Abort command is a bare ESC character. Show it legibly in the log.
 const shown=text=>text===commands.abort?'<ESC> Abort':text;
+// Automatic session log. From Connect until the port closes, every log line
+// is also written to Documents\K-Link\Logs, in a file named by serial number.
+// Lines wait in a queue until the instrument identifies itself.
+const version='2.0.2';
+let autoLog='off',autoQueue=[],autoTimer=null;
+const logLine=e=>[e.time,e.mode,e.kind,e.text].join('\t')+'\r\n';
+function flushLog(){
+ clearTimeout(autoTimer);autoTimer=null;
+ if(autoLog!=='on'||!autoQueue.length)return;
+ post({Op:'logAppend',Text:autoQueue.join('')});autoQueue=[];
+}
+function beginLog(){if(native&&!demo){autoLog='waiting';autoQueue=[]}}
+function startLog(name){
+ if(autoLog!=='waiting')return;
+ post({Op:'logStart',Text:name});autoLog='on';flushLog();
+}
+function endLog(){
+ if(autoLog==='off')return;
+ if(autoLog==='waiting')startLog('unidentified-'+($('port').value||'port'));
+ flushLog();post({Op:'logEnd'});autoLog='off';
+}
 function log(kind,text){
  const item={time:clock(),kind,text,mode:demo?'SIM':'COM'};
+ if(autoLog!=='off'){autoQueue.push(logLine(item));if(autoLog==='on'&&!autoTimer)autoTimer=setTimeout(flushLog,500)}
  entries.push(item);
  if(kind==='TX') tx++;
  if(kind==='RX') rx++;
@@ -305,12 +357,17 @@ function modal(title,body,label,fn){
 $('cancel').onclick=()=>$('dialog').close();
 $('ok').onclick=()=>{const fn=dialogAction;$('dialog').close();fn?.()};
 $('clear').onclick=()=>modal('Clear the serial log?','Export first if you need a copy. This clears the local history and counters.','Clear log',()=>{entries=[];tx=rx=0;redraw();log('SYS','Log cleared.')});
+$('records').onclick=()=>{
+ if(native){post({Op:'openRecords'});return}
+ modal('Records','<p>In the Windows app, this opens the Documents\\K-Link folder, which holds session logs, calibration history and saved offsets. The simulator keeps no records.</p>');
+};
 $('export').onclick=()=>{
- const text='K-Link 2.0 | '+new Date().toISOString()+' | 9600 8N1 XON/XOFF\r\n'+entries.map(e=>[e.time,e.mode,e.kind,e.text].join('\t')).join('\r\n')+'\r\n';
+ const text='K-Link '+version+' | '+new Date().toISOString()+' | 9600 8N1 XON/XOFF\r\n'+entries.map(logLine).join('');
  if(native){post({Op:'save',Text:text});return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='K-Link-simulator.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-$('help').onclick=()=>modal('Using K-Link', '<p><b>Connect</b> with the Flex idle and the correct serial port selected. K-Link opens the port and sends VER to enter computer control. Read offsets to inspect stored calibration.</p><p><b>Simulator</b> uses fictional replies and never sends serial traffic. Disconnect before changing modes.</p><p><b>Service controls</b> can move hardware, change heating or permanently alter offsets. Use only with training and the service manual. Disconnecting does not stop an instrument or turn off heating.</p><p><b>Abort</b> sends the instrument\'s immediate stop (Esc, service manual 7.1.11.1). It is not confirmed first. The Flex cancels the current command, drives the head and magnets up and the heater down, turns the turntable to position 1 and clears any error. It does not change the temperature setting.</p><p><b>Save / restore offsets</b> keeps one saved copy of the five calibration offsets per instrument serial number, on this computer. Restore puts the saved values back in one PAR 1 command and reads them back. Factory settings sets all five offsets to 0, the manufacturer\'s starting value, which leaves a calibrated instrument misaligned until it is recalibrated.</p><p><b>Serial log</b> shows the latest 600 matching entries. Export saves up to 5,000 entries across all filters. The log may include serial numbers.</p><p>KingFisher Flex Service Manual v1.1, sections 7.1 and 8.1.7.</p>');
+$('help').onclick=()=>modal('Using K-Link', '<p><b>Connect</b> with the Flex idle and the correct serial port selected. K-Link opens the port and sends VER to enter computer control. Read offsets to inspect stored calibration.</p><p><b>Simulator</b> uses fictional replies and never sends serial traffic. Disconnect before changing modes.</p><p><b>Service controls</b> can move hardware, change heating or permanently alter offsets. Use only with training and the service manual. Disconnecting does not stop an instrument or turn off heating.</p><p><b>Abort</b> sends the instrument\'s immediate stop (Esc, service manual 7.1.11.1). It is not confirmed first. The Flex cancels the current command, drives the head and magnets up and the heater down, turns the turntable to position 1 and clears any error. It does not change the temperature setting.</p><p><b>Save / restore offsets</b> keeps one saved copy of the five calibration offsets per instrument serial number, on this computer. Restore puts the saved values back in one PAR 1 command and reads them back. Factory settings sets all five offsets to 0, the manufacturer\'s starting value, which leaves a calibrated instrument misaligned until it is recalibrated.</p><p><b>Records</b> are kept automatically in Documents\\K-Link on this PC: a session log for every connection (Logs, named by serial number and time), a calibration history for each instrument (Calibration, a spreadsheet file with one row per offset change or saved copy, including the PC and Windows user), and the saved offsets. The first time a PC reads an instrument\'s offsets they are saved as a starting point. Click Records to open the folder, for example to copy it to the lab\'s backup drive.</p><p><b>Serial log</b> shows the latest 600 matching entries. Export saves up to 5,000 entries across all filters. The log may include serial numbers.</p><p>KingFisher Flex Service Manual v1.1, sections 7.1 and 8.1.7.</p>');
+const largeChange=100;
 const initialFields={head:'',heater:'',magnet:'+10',shield:'+10',round:'+10',plate:'1'};
 const fields={...initialFields};
 const button=(action,text,icon)=>'<button data-action="'+action+'">'+(icon?ico(icon):'')+text+'</button>';
@@ -370,7 +427,7 @@ function preview(action){
 function update(){
  const off=phase==='off',ready=phase==='ready'&&!pending,allowed=ready&&!fault;
  const status={off:'Disconnected',opening:'Opening port',handshake:'Identifying',ready:'Connected',closing:'Disconnecting',locked:'Check connection'}[phase];
- $('status').textContent=(demo?'Simulator · ':'')+(fault?'Error '+fault:status);
+ $('status').textContent=(demo?'Simulator · ':'')+(fault?'Error '+fault+' · '+msg(fault):status);
  $('status').className=demo?'sim':fault||phase==='locked'?'wait':phase==='ready'?'online':'';
  $('mode').innerHTML=ico('sim')+(native?(demo?'Use hardware':'Simulator'):'Simulator only');
  $('mode').disabled=!off||!native||scanning;
@@ -409,11 +466,24 @@ function prepare(action,title){
  if(action==='ack')detail='This clears the instrument error state. Confirm only after reviewing and addressing the error.';
  if(action==='magnetAdjust')detail='Moves the magnets to 0.1 mm below their top position. The Flex refuses a move to 0 unless the magnets start at a negative (tip-handling) position (service manual 7.1.10).';
  if(action.startsWith('temp'))detail=action==='tempEnd'?'Select room temperature and stop temperature reports. The block may still be hot.':action==='tempCool'?'The heating block cannot be cooled below room temperature. A 15 °C setpoint stops heating, and the heater fan runs while the block is more than 3 °C above ambient. Disconnecting does not cancel it.':'This changes the temperature setting. Disconnecting does not cancel it.';
- modal(title+'?',(demo?'<p class="warn">Simulation only</p>':'<p id="target" class="warn"></p>')+'<p>'+detail+'</p><code>'+p.line+'</code>',demo?'Simulate':'Send command',()=>{
+ // Calibration adjustments are normally tens of steps. A bigger number is
+ // more likely a typo, so it needs a second, explicit confirmation.
+ const large=p.isOffset&&Math.abs(p.delta)>largeChange;
+ const go=()=>{
   if(phase!=='ready'||pending||preview(action).line!==p.line)return;
-  if(p.isOffset){verify=offsets.slice();verify[order.indexOf(tab)]=p.next;offsets=null}
+  if(p.isOffset){
+   change={action:labels[tab]+' offset '+signed(p.delta),line:p.line,before:offsets.slice()};
+   verify=offsets.slice();verify[order.indexOf(tab)]=p.next;offsets=null;
+  }
   send(action,p.val,true);
- });
+ };
+ const second=()=>{
+  modal('Large offset change',(demo?'<p class="warn">Simulation only</p>':'')+
+   '<p class="warn">'+labels[tab]+' offset change of '+signed(p.delta)+' steps.</p><p>A single calibration adjustment of more than '+largeChange+' steps is unusual. Check the number before sending. The change persists after power-off. Save / restore offsets can undo it if this PC has a saved copy.</p>'+
+   offsetTable([['Now',offsets],['After',offsets.map((v,i)=>i===order.indexOf(tab)?p.next:v)]])+'<code>'+p.line+'</code>',
+   'Send '+signed(p.delta)+' steps',go);
+ };
+ modal(title+'?',(demo?'<p class="warn">Simulation only</p>':'<p id="target" class="warn"></p>')+'<p>'+detail+'</p><code>'+p.line+'</code>',large?'Continue':demo?'Simulate':'Send command',large?second:go);
  if(!demo)$('target').textContent=$('port').value+' · '+identified;
 }
 $('ack').onclick=()=>prepare('ack','Acknowledge instrument error');
@@ -438,18 +508,44 @@ function offsetTable(columns){
  return '<table><tr><th></th>'+columns.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'+
   axisNames.map((name,i)=>'<tr><td>'+name+'</td>'+columns.map(c=>'<td>'+(c[1]?c[1][i]:'—')+'</td>').join('')+'</tr>').join('')+'</table>';
 }
-function persist(next,message){
+function persist(next,message,entry){
  if(!native||demo){
   snapshots=next;try{localStorage.setItem('klink-offsets',JSON.stringify(next))}catch{}
   log('SYS',message+(demo?' (simulator only)':''));return;
  }
- pendingSnapshots={next,message};post({Op:'storeOffsets',Text:JSON.stringify(next,null,1)});
+ pendingSnapshots={next,message,entry};post({Op:'storeOffsets',Text:JSON.stringify(next,null,1)});
+}
+// Calibration history: one CSV row per offset change or saved copy, in
+// Documents\K-Link\Calibration, named by serial number. Rows record the PC and
+// Windows user, so changes by different people stay traceable.
+let change=null,snapshotsLoaded=false;
+function record(action,line,before,after,result){
+ if(!native||demo)return;
+ const fields=[identified,action,line,before?before.join(' '):'',after?after.join(' '):'',result];
+ post({Op:'history',Text:JSON.stringify({Serial:serialOf(),Fields:fields})});
+}
+function settle(result,after=null){
+ if(!change)return;
+ const c=change;change=null;record(c.action,c.line,c.before,after,result);
+}
+// The first time this PC reads an instrument's offsets, keep them as its
+// saved copy, so there is always a starting point to restore.
+function firstBackup(){
+ const id=serialOf();
+ // Simulator inside the Windows app: keep fictional values out of the real file.
+ if(native&&demo)return;
+ if(!snapshotsLoaded||snapshots[id]||pendingSnapshots||!offsets)return;
+ const current=offsets.slice();
+ persist({...snapshots,[id]:{offsets:current,saved:new Date().toISOString(),identity:identified,automatic:true}},
+  'First time this PC has read '+id+'. Its offsets ('+current.join(' ')+') were saved automatically as a starting point. Save / restore offsets returns to them.',
+  ['Automatic backup on first connection','',current,null,'Saved on this PC']);
 }
 function saveOffsets(){
  const id=serialOf(),saved=snapshots[id],current=offsets.slice();
  const write=()=>{
   if(!sameOffsets(offsets,current))return;
-  persist({...snapshots,[id]:{offsets:current,saved:new Date().toISOString(),identity:identified}},'Saved offsets for '+id+': '+current.join(' '));
+  persist({...snapshots,[id]:{offsets:current,saved:new Date().toISOString(),identity:identified}},'Saved offsets for '+id+': '+current.join(' '),
+   ['Saved offsets','',current,null,'Saved on this PC']);
  };
  if(!saved){write();return}
  modal('Replace the saved offsets?','<p>'+id+' already has saved offsets from '+new Date(saved.saved).toLocaleString()+'.</p>'+offsetTable([['Saved',saved.offsets],['Current',current]]),'Replace',write);
@@ -461,6 +557,7 @@ function applyOffsets(target,title,warning){
  const value=changes.map(signed).join(' '),line=commands.restoreOffsets.replace('#',value);
  modal(title+'?',(demo?'<p class="warn">Simulation only</p>':'<p id="target" class="warn"></p>')+warning+offsetTable([['Now',before],['After',target]])+'<code>'+line+'</code>',demo?'Simulate':'Send command',()=>{
   if(phase!=='ready'||pending||fault||!sameOffsets(offsets,before))return;
+  change={action:title,line,before};
   verify=target.slice();offsets=null;send('restoreOffsets',value,true);
  });
  if(!demo)$('target').textContent=$('port').value+' · '+identified;
@@ -527,6 +624,7 @@ function scan(){
  scanning=true;update();post({Op:'scan'});
 }
 function reset(){
+ settle('Not confirmed: the connection closed before the readback');
  clearTimeout(simTimer);clearInterval(simTemp);clearTimeout(timeout);
  if(fragment)log('ERR','Incomplete line: '+fragment);
  fragment='';pending=null;remaining=0;baseline='';verify=null;identified='';fault=0;
@@ -534,6 +632,7 @@ function reset(){
  $('dialog').close();Object.assign(fields,initialFields);render();
 }
 function lock(text){
+ settle('Not confirmed: '+text);
  clearTimeout(timeout);pending=null;remaining=0;verify=null;offsets=null;phase='locked';
  issue(text+' Check the instrument before reconnecting. No automatic retry.');update();
 }
@@ -547,7 +646,7 @@ function disconnect(){
 $('connect').onclick=()=>{
  if(phase==='off'){
   if(!$('port').value||scanning)return;
-  notify();phase='opening';update();post({Op:'open',Port:$('port').value});return;
+  notify();phase='opening';beginLog();update();post({Op:'open',Port:$('port').value});return;
  }
  if(!demo&&(pending||heatActive||phase==='locked'||fault)){
   modal('Disconnect from Flex?','The instrument may remain in computer control. Disconnecting does not stop movement or heating. Verify instrument state separately.','Disconnect',disconnect);
@@ -584,6 +683,7 @@ function abort(){
  if(!canAbort())return;
  if(pending)log('SYS','Abort sent while waiting for '+pending.id+' END. That command may not complete.');
  clearTimeout(timeout);clearTimeout(simTimer);
+ settle('Not confirmed: Abort was sent before the readback');
  remaining=0;baseline='';verify=null;offsets=null;
  pending={id:'ABO',action:'abort',line:commands.abort,start:true,sent:false,values:null,identity:''};
  deadline();update();post({Op:'send',Action:'abort',Value:'',Confirm:true});
@@ -608,7 +708,7 @@ function handle(e){
   phase='handshake';log('SYS',text+' open · 9600 baud · 8N1 · XON/XOFF');send('version');break;
  case 'closed':
   if(pending||heatActive)log('ERR','Check instrument state. Closing the port does not stop hardware.');
-  reset();if(text)issue(text);else log('SYS','Port closed.');break;
+  reset();if(text)issue(text);else log('SYS','Port closed.');endLog();break;
  case 'tx':
   log('TX',shown(text));
   if(pending&&text===pending.line)pending.sent=true;
@@ -620,13 +720,22 @@ function handle(e){
  case 'rejected':lock(text);break;
  case 'error':issue(text);break;
  case 'savedOffsets':
-  try{const v=JSON.parse(text||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error();snapshots=v}
+  try{const v=JSON.parse(text||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error();snapshots=v;snapshotsLoaded=true}
   catch{issue('The saved offsets file could not be read. Saving will replace it.')}
   break;
  case 'offsetsStored':
-  if(pendingSnapshots){snapshots=pendingSnapshots.next;log('SYS',pendingSnapshots.message+' (saved to this computer)');pendingSnapshots=null}
+  if(pendingSnapshots){
+   const {next,message,entry}=pendingSnapshots;pendingSnapshots=null;
+   snapshots=next;log('SYS',message+' (saved to this computer)');if(entry)record(...entry);
+  }
   break;
  case 'storeError':pendingSnapshots=null;issue(text);break;
+ case 'logStarted':
+  log('SYS','This session is being saved automatically to '+text);
+  if($('notice').hidden){notify('Session log: '+text);saveTimer=setTimeout(()=>notify(),8000)}
+  break;
+ case 'logError':autoLog='off';autoQueue=[];issue('Automatic session log stopped. '+text+' Use Export to keep a copy.');break;
+ case 'historyError':issue('Calibration history was not written. '+text+' Export the log to keep a record of this change.');break;
  case 'saved':
   log('SYS','Saved to '+text);
   if($('notice').hidden){notify('Saved to '+text);saveTimer=setTimeout(()=>notify(),5500)}
@@ -673,15 +782,16 @@ function finish(p,code){
   closePort();return;
  }
  if(p.action==='abort'){
-  if(code){fault=code;issue('Abort sequence reported '+code+' · '+msg(code)+'. Review the fault before acknowledging.')}
+  if(code){fault=code;issue(report(code,'Abort',true))}
   else{fault=0;notify();log('SYS','Abort complete. Errors cleared. Read offsets before adjusting.'+(phase==='locked'?' The connection is still locked. Disconnect and check the instrument.':''))}
   update();return;
  }
  if(code){
+  settle(p.id==='PAR'?'Refused by the Flex: error '+code+' '+msg(code)+'. Offsets unchanged.':'Not verified: readback failed with error '+code+' '+msg(code));
   remaining=0;verify=null;offsets=null;
-  if(p.action==='version'){lock('VER returned '+code+'. '+msg(code)+'.');return}
+  if(p.action==='version'){lock(report(code,'VER',false));return}
   if(code!==100)fault=code;
-  issue(p.id+' · '+code+' · '+msg(code)+(fault?'. Review the fault before acknowledging.':''));
+  issue(report(code,p.id,code!==100));
   update();return;
  }
  switch(p.action){
@@ -689,6 +799,7 @@ function finish(p,code){
    if(!p.identity){lock('Missing instrument identity.');return}
    identified=p.identity;phase='ready';
    log('SYS',demo?'Simulator connected. All readings are fictional.':'Computer control enabled. Verify the displayed instrument identity.');
+   startLog(serialOf());
    break;
   case 'ack':
    fault=0;offsets=null;notify();log('SYS','Error acknowledged. Read offsets again.');break;
@@ -696,8 +807,11 @@ function finish(p,code){
    if(!p.values){lock('Incomplete or invalid offset report.');return}
    const actual=p.values.join(' ');
    if(verify){
-    if(verify.join(' ')!==actual){lock('Offset verification failed. Expected '+verify.join(' ')+', received '+actual+'.');return}
-    log('SYS','Offset change verified by readback.');verify=null;
+    if(verify.join(' ')!==actual){
+     settle('Readback did not match. Expected '+verify.join(' '),p.values);
+     lock('Offset verification failed. Expected '+verify.join(' ')+', received '+actual+'.');return;
+    }
+    log('SYS','Offset change verified by readback.');verify=null;settle('Verified by readback',p.values);
    }
    if(remaining>1||baseline){
     if(baseline&&baseline!==actual){lock('Offset readings changed during the stability check.');return}
@@ -707,6 +821,7 @@ function finish(p,code){
    }
    remaining=0;offsets=p.values;
    log('SYS','Turntable '+offsets[0]+' · Magnet '+offsets[1]+' · Head '+offsets[2]+' · Heater '+offsets[3]+' · Shield '+offsets[4]);
+   firstBackup();
    break;
   }
  }
@@ -726,7 +841,7 @@ if(!native&&key!=='demo'){
  log('SYS',demo?'Simulator ready. Connect to try the controls.':'K-Link ready. Connect only to an idle KingFisher Flex.');
  scan();
  if(native)post({Op:'loadOffsets'});
- else try{snapshots=JSON.parse(localStorage.getItem('klink-offsets')||'{}')||{}}catch{}
+ else{try{snapshots=JSON.parse(localStorage.getItem('klink-offsets')||'{}')||{}}catch{}snapshotsLoaded=true}
 }
 
 })();

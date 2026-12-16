@@ -7,9 +7,20 @@ import (
 )
 
 func TestSavedOffsetsFile(t *testing.T) {
-	t.Setenv("AppData", t.TempDir())
+	appData, docs := t.TempDir(), t.TempDir()
+	t.Setenv("AppData", appData)
+	real := dataDir
+	dataDir = func() (string, error) { return filepath.Join(docs, "K-Link"), nil }
+	t.Cleanup(func() { dataDir = real })
 	if got, err := loadOffsets(); err != nil || got != "{}" {
 		t.Fatalf("missing file: %q (%v)", got, err)
+	}
+	// Offsets saved by 2.0.1 in AppData are still found until the next save.
+	legacy := filepath.Join(appData, "K-Link", "saved-offsets.json")
+	os.MkdirAll(filepath.Dir(legacy), 0o700)
+	os.WriteFile(legacy, []byte(`{"old":{}}`), 0o600)
+	if got, err := loadOffsets(); err != nil || got != `{"old":{}}` {
+		t.Fatalf("legacy file: %q (%v)", got, err)
 	}
 	if err := storeOffsets("not json"); err == nil {
 		t.Fatal("stored invalid JSON")

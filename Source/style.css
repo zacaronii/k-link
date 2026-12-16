@@ -102,3 +102,4 @@ dialog::backdrop{background:#01060ebd;backdrop-filter:blur(3px)}
 @media(max-width:600px){.brand{font-size:18px}.brand small,#mode svg,.toolbar h2 svg{display:none}header{flex-wrap:wrap}.values{flex-wrap:wrap}.field{flex-basis:100%}.field+.field{padding:0;border:none}.toolbar h2{font-size:14px}.toolbar button{padding:0 7px}.toolbar select{max-width:82px}main{padding:10px}nav{padding:0}nav button{font-size:11px;padding:0}#log{padding:8px;font-size:12px}.line{grid-template-columns:86px 28px 1fr}.line time{font-size:11px}.thermal{grid-template-columns:1fr}#status{font-size:12px}.sidebody h1{font-size:17px}.meta{font-size:11px}.sidebody button{font-size:12px;padding:0 7px}#mode{padding:0 8px}}
 .field>select+.stack{margin-top:11px}
 @media(max-width:359px){.sidebody button svg{display:none}.sidebody button{padding:0 3px}#mode{font-size:11px}}
+@media(max-width:600px){#records{font-size:0;gap:0;width:32px;padding:0;justify-content:center}}

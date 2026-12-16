@@ -12,6 +12,10 @@ import (
 	"time"
 )
 
+// Version is shown in the title bar and written into logs. index.html and
+// app.js carry the same number; TestVersionMatches keeps them in step.
+const Version = "2.0.2"
+
 //go:embed commands.json
 var catalog string
 var commands = func() map[string]string {
@@ -105,7 +109,12 @@ type Driver struct {
 	// load and store read and replace the saved-offsets file (JSON text).
 	load  func() (string, error)
 	store func(string) error
-	emit  func(Event)
+	// logOpen starts a session log; history appends a calibration record.
+	logOpen func(serial string) (io.WriteCloser, string, error)
+	history func(serial string, fields []string) error
+	// reveal opens the records folder in File Explorer.
+	reveal func() error
+	emit   func(Event)
 }
 
 // One worker owns the handle. Every read and write has a driver timeout.
@@ -122,8 +131,62 @@ func (d Driver) run(in <-chan Request, done <-chan struct{}) {
 		}
 	}
 	defer closePort()
+	var sessionLog io.WriteCloser
+	endLog := func() {
+		if sessionLog != nil {
+			sessionLog.Close()
+			sessionLog = nil
+		}
+	}
+	defer endLog()
 	handle := func(r Request) {
 		switch r.Op {
+		case "logStart":
+			endLog()
+			if d.logOpen == nil {
+				send("logError", "Automatic logs are not available")
+				return
+			}
+			f, name, err := d.logOpen(r.Text)
+			if err != nil {
+				send("logError", err.Error())
+				return
+			}
+			sessionLog = f
+			send("logStarted", name)
+		case "logAppend":
+			if sessionLog == nil {
+				return
+			}
+			if _, err := io.WriteString(sessionLog, r.Text); err != nil {
+				endLog()
+				send("logError", err.Error())
+			}
+		case "logEnd":
+			endLog()
+		case "openRecords":
+			err := errors.New("The records folder is not available")
+			if d.reveal != nil {
+				err = d.reveal()
+			}
+			if err != nil {
+				send("error", "Could not open the records folder. "+err.Error())
+			}
+		case "history":
+			var entry struct {
+				Serial string
+				Fields []string
+			}
+			err := json.Unmarshal([]byte(r.Text), &entry)
+			if err == nil && d.history == nil {
+				err = errors.New("Calibration history is not available")
+			}
+			if err == nil {
+				err = d.history(entry.Serial, entry.Fields)
+			}
+			if err != nil {
+				send("historyError", err.Error())
+			}
 		case "scan":
 			ports, err := d.list()
 			if err != nil {

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -47,10 +48,30 @@ func save(text string) (string, error) {
 	return f.Name(), nil
 }
 
-// Saved offsets live in %AppData%\K-Link\saved-offsets.json, keyed by
-// instrument serial number. The page owns the format; this side only
-// checks that it is JSON and replaces the file in one step.
+// dataDir is Documents\K-Link. It holds saved offsets, session logs and
+// calibration history, so a lab backup is one folder to copy.
+var dataDir = func() (string, error) {
+	docs, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(docs, "K-Link"), nil
+}
+
+// Saved offsets are keyed by instrument serial number. The page owns the
+// format; this side only checks that it is JSON and replaces the file in
+// one step.
 func offsetsFile() (string, error) {
+	dir, err := dataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "saved-offsets.json"), nil
+}
+
+// legacyOffsetsFile is where build 2.0.1 kept saved offsets. It is only read,
+// until the first save writes the new location.
+func legacyOffsetsFile() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
@@ -64,6 +85,12 @@ func loadOffsets() (string, error) {
 		return "", err
 	}
 	b, err := os.ReadFile(name)
+	if errors.Is(err, os.ErrNotExist) {
+		if legacy, e := legacyOffsetsFile(); e == nil {
+			name = legacy
+			b, err = os.ReadFile(name)
+		}
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return "{}", nil
 	}
@@ -109,7 +136,7 @@ func main() {
 	}
 	w := webview.NewWithOptions(webview.WebViewOptions{
 		AutoFocus: true, DataPath: filepath.Join(base, "K-Link", "WebView2"),
-		WindowOptions: webview.WindowOptions{Title: "K-Link 2.0  |  KingFisher Flex", Width: uint(min(1190*dpi/96, sw*95/100)), Height: uint(min(850*dpi/96, sh*90/100)), Center: true, IconId: 2},
+		WindowOptions: webview.WindowOptions{Title: "K-Link " + Version + "  |  KingFisher Flex", Width: uint(min(1190*dpi/96, sw*95/100)), Height: uint(min(850*dpi/96, sh*90/100)), Center: true, IconId: 2},
 	})
 	if w == nil {
 		windows.MessageBox(0, windows.StringToUTF16Ptr("K-Link could not start. Check the Microsoft Edge WebView2 Runtime installation."), windows.StringToUTF16Ptr("K-Link"), windows.MB_ICONERROR)
@@ -123,10 +150,23 @@ func main() {
 	done := make(chan struct{})
 	stopped := make(chan struct{})
 	token := rand.Text()
-	d := Driver{list: ports, open: openPort, save: save, load: loadOffsets, store: storeOffsets, emit: func(e Event) {
-		b, _ := json.Marshal(e)
-		w.Dispatch(func() { w.Eval("window.onLinkEvent?.(" + string(b) + ")") })
+	rec := Records{Dir: dataDir, Now: time.Now, Who: func() (string, string) {
+		return os.Getenv("COMPUTERNAME"), os.Getenv("USERNAME")
 	}}
+	d := Driver{list: ports, open: openPort, save: save, load: loadOffsets, store: storeOffsets,
+		logOpen: rec.OpenLog, history: rec.AppendHistory, reveal: func() error {
+			dir, err := dataDir()
+			if err == nil {
+				err = os.MkdirAll(dir, 0o755)
+			}
+			if err == nil {
+				err = exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), dir).Start()
+			}
+			return err
+		}, emit: func(e Event) {
+			b, _ := json.Marshal(e)
+			w.Dispatch(func() { w.Eval("window.onLinkEvent?.(" + string(b) + ")") })
+		}}
 	if err := w.Bind("linkRequest", func(key string, r Request) error {
 		if key != token {
 			return errors.New("Session expired")

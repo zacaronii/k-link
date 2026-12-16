@@ -5,7 +5,7 @@
 <style>__CSS__</style></head>
 <body>
 <header>
- <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0</small></div>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0.2</small></div>
  <span id="status" role="status">Disconnected</span>
  <button id="mode"></button>
  <button id="help" title="Help" aria-label="Help" class="icon" data-icon="help"></button>
@@ -77,7 +77,8 @@
     <select id="filter" aria-label="Filter log"><option value="">All traffic</option><option value="TX">Sent</option><option value="RX">Received</option><option value="ERR">Issues</option></select>
     <button class="icon" id="follow" title="Follow latest" aria-label="Follow latest" data-icon="bottom" aria-pressed="true"></button>
     <button class="icon" id="clear" title="Clear log" aria-label="Clear log" data-icon="trash"></button>
-    <button id="export" data-icon="download">Export</button>
+    <button id="records" data-icon="save" title="Open Documents\K-Link: session logs, calibration history and saved offsets">Records</button>
+<button id="export" data-icon="download">Export</button>
    </div>
    <div id="log" tabindex="0" aria-label="Serial traffic"></div>
    <div class="meta"><span id="counts"></span><span id="pending"></span></div>
