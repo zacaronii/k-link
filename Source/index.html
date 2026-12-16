@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>K-Link • KingFisher Flex</title>
+<style>__CSS__</style></head>
+<body>
+<header>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0</small></div>
+ <span id="status" role="status">Disconnected</span>
+ <button id="mode"></button>
+ <button id="help" title="Help" aria-label="Help" class="icon" data-icon="help"></button>
+</header>
+<main>
+ <aside class="card">
+  <div class="instrument">
+  <svg role="img" aria-label="Illustration of KingFisher Flex" viewBox="0 0 280 155" width="255" height="148">
+   <defs>
+    <linearGradient id="body"><stop stop-color="#d8e4ec"/><stop offset=".65" stop-color="#f4f9fc"/><stop offset="1" stop-color="#91a7c1"/></linearGradient>
+    <linearGradient id="blue"><stop stop-color="#1e436d"/><stop offset=".35" stop-color="#537eae"/><stop offset=".7" stop-color="#689cca"/><stop offset="1" stop-color="#23476f"/></linearGradient>
+    <linearGradient id="glass"><stop stop-color="#395975" stop-opacity=".83"/><stop offset=".45" stop-color="#8cb1ce" stop-opacity=".32"/><stop offset="1" stop-color="#315374" stop-opacity=".76"/></linearGradient>
+    <pattern id="wells" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ccd8e6"/><circle cx="2" cy="2" r="1.2" fill="#5b748d"/></pattern>
+    <pattern id="pins" width="4" height="25" patternUnits="userSpaceOnUse"><rect width="2" height="25" fill="url(#body)"/></pattern>
+    <g id="tray"><rect width="38" height="16" fill="#93a1b4" rx="2"/><path d="M0 0h38v10H0z" fill="url(#wells)"/></g>
+   </defs>
+   <ellipse cx="143" cy="137" rx="119" ry="11" fill="#030913" opacity=".5"/>
+   <path d="M29 101h220v21q-2 24-90 22-55-1-72-10l-58 1Z" fill="url(#blue)"/>
+   <path d="M31 94h227v18c0 36-193 28-196 3H31Z" fill="url(#blue)"/>
+   <ellipse cx="164" cy="94" rx="94" ry="22" fill="#29394a" stroke="#7caacd"/>
+   <use href="#tray" transform="translate(117 78) skewY(-9)"/><use href="#tray" transform="translate(170 70) rotate(7)"/><use href="#tray" transform="translate(212 80) rotate(5)"/>
+   <use href="#tray" transform="translate(96 92) rotate(9)"/><use href="#tray" transform="translate(146 99)"/><use href="#tray" transform="translate(195 98) rotate(-7)"/>
+   <path d="M73 59C75 37 252 37 255 63L258 96C257 124 75 123 70 94Z" fill="url(#glass)" stroke="#9fb5c9"/>
+   <ellipse cx="164" cy="62" rx="91" ry="19" fill="#a7c4dd" fill-opacity=".28" stroke="#c0d5e6"/>
+   <path d="M21 31Q25 12 184 12L191 72Q160 86 86 80V119H26Z" fill="url(#body)"/>
+   <path d="M22 31Q42 13 184 12L166 22 83 28Z" fill="#b2c4d6"/>
+   <path d="M83 27Q132 13 177 17L182 69Q166 79 88 79Z" fill="#1b3045"/>
+   <path d="M89 31L114 27V72L92 75" fill="#aababf"/><path d="M163 22L173 21 178 66 163 69" fill="#73869a"/>
+   <path d="M124 19H153V41H124Z" fill="url(#body)"/><path d="M119 37L153 35 161 46 126 48Z" fill="#080f19"/>
+   <path d="M126 48L161 46 161 66 126 69Z" fill="url(#pins)"/>
+   <path d="M83 27Q122 15 177 17L182 70Q145 79 88 79Z" fill="url(#glass)" stroke="#d6e3ed"/>
+   <path d="M98 25L109 23 124 76 116 77ZM171 83h5l3 31h-6Z" fill="#eaffff" opacity=".26"/>
+   <path d="M27 38L69 36 76 76Q56 78 54 92H31Z" fill="url(#blue)"/>
+   <path d="M35 44L63 43 65 61H36Z" fill="#122946"/>
+   <path d="M37 46L61 45 62 59H38Z" fill="#85cdf5"/>
+   <path d="M40 49h19m-19 3h13m-13 3h10" stroke="#36648a" stroke-width="1.7"/>
+   <path d="M39 73h12m-6-6v12" stroke="#102d52" stroke-width="4"/>
+   <circle cx="63" cy="70" r="3" fill="#112e51"/><circle cx="57" cy="78" r="2.5" fill="#112e51"/>
+   <rect x="65" y="89" width="12" height="21" rx="3" fill="#31587e"/><circle cx="71" cy="95" r="2" fill="#a0f1ff"/><circle cx="71" cy="103" r="2" fill="#192f48"/>
+  </svg>
+  </div>
+  <div class="sidebody">
+   <h1>KingFisher Flex</h1>
+   <div id="identity">Serial connection</div>
+   <label for="port">Serial port</label>
+   <div class="row"><select id="port"></select><button class="icon" id="scan" title="Refresh ports" aria-label="Refresh ports" data-icon="refresh"></button></div>
+   <button id="connect" class="primary"></button>
+   <div class="specs">9600 baud <b>·</b> 8N1 <b>·</b> XON/XOFF</div>
+   <hr>
+   <h3>Diagnostics</h3>
+   <button id="read" data-icon="report">Read offsets</button>
+   <button id="repeat" data-icon="repeat">Check stability ×5</button>
+   <button id="reports" data-icon="list">More reports</button>
+   <button id="ack" data-icon="alert">Acknowledge error</button>
+  </div>
+ </aside>
+ <section>
+  <div class="card" id="controls">
+   <nav aria-label="Instrument controls"></nav>
+   <div id="workspace"></div>
+   <div class="info" id="hint"></div>
+  </div>
+  <div id="notice" role="alert" hidden></div>
+  <div class="card terminal">
+   <div class="toolbar">
+    <h2 data-icon="terminal">Serial log</h2>
+    <select id="filter" aria-label="Filter log"><option value="">All traffic</option><option value="TX">Sent</option><option value="RX">Received</option><option value="ERR">Issues</option></select>
+    <button class="icon" id="follow" title="Follow latest" aria-label="Follow latest" data-icon="bottom" aria-pressed="true"></button>
+    <button class="icon" id="clear" title="Clear log" aria-label="Clear log" data-icon="trash"></button>
+    <button id="export" data-icon="download">Export</button>
+   </div>
+   <div id="log" tabindex="0" aria-label="Serial traffic"></div>
+   <div class="meta"><span id="counts"></span><span id="pending"></span></div>
+  </div>
+ </section>
+</main>
+<dialog id="dialog" aria-labelledby="title"><h2 id="title"></h2><div id="content"></div><div class="end"><button id="cancel">Cancel</button><button class="primary" id="ok">Confirm</button></div></dialog>
+<script>
+'use strict';
+(()=>{
+const commands=__CATALOG__;
+const key="__TOKEN__";
+__JS__
+})();
+</script>
+</body></html>

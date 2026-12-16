@@ -1,0 +1,4 @@
+# Built programs are kept in the release zips, not in Git.
+*.exe
+# Local scratch files
+_*.html

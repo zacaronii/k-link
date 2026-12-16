@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>K-Link • KingFisher Flex</title>
+<style>:root{color-scheme:dark;--base:#0d1118;--card:#161d28;--line:#2b3545;--muted:#a4b2c6;--ink:#f2f6fc;--accent:#74ccff;--green:#63e0b6;--amber:#ffca7b;--mono:Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--base);font:14px 'Segoe UI Variable Text','Segoe UI',Arial,sans-serif;color:var(--ink);height:100vh;display:flex;flex-direction:column}
+header,.brand,button,.row,.toolbar,h2,.meta,.end,.info,#status,.specs,.values,.caption{display:flex;align-items:center;gap:9px}
+header{padding:14px 24px;border-bottom:1px solid var(--line);gap:16px;background:#121822}
+.brand{font-size:23px;font-weight:650;letter-spacing:-.7px;margin-right:auto}
+small{color:var(--muted);border:1px solid #374253;font:12px var(--mono);letter-spacing:0;padding:2px 5px;border-radius:5px}
+#status{color:#bbc7d7;font-size:13px}
+#status:before{content:'';width:8px;height:8px;background:currentColor;border-radius:50%;box-shadow:0 0 0 4px #788da615}
+#status.online,.RX{color:var(--green)}#status.sim,.warn,.ERR,#status.wait{color:var(--amber)}
+main{display:grid;grid-template-columns:clamp(258px,25vw,312px) minmax(0,1fr);gap:19px;width:100%;max-width:1640px;margin:0 auto;padding:20px 24px 24px;flex:1;min-height:0}
+.card,dialog{background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 14px #0001}
+aside{overflow:auto;scrollbar-width:thin}
+.instrument{display:grid;place-items:center;background:radial-gradient(#33475c 0.8px,transparent 1px) 50% 50% / 13px 13px,linear-gradient(150deg,#23364c,#15202e);border-bottom:1px solid var(--line);padding:6px}
+.instrument svg{max-width:100%;height:clamp(99px,18vh,164px);filter:drop-shadow(0 5px 8px #0a131d66)}
+.sidebody{padding:19px 21px 20px}
+h1,h2,h3,p{margin:0}
+h1{font-size:21px;letter-spacing:-.55px}
+h2{font-size:17px;letter-spacing:-.25px}
+h3,label,.label{font-weight:550;font-size:13px;color:#c4cfde}
+#identity{overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:6px 0 23px}
+label{display:block;margin-bottom:8px}
+button,select,input{min-width:0;border:1px solid #37455a;border-radius:8px;background:#222d3d;color:inherit;font:550 14px 'Segoe UI',Arial,sans-serif;height:40px;padding:0 14px;transition:background .12s,border-color .12s}
+button{justify-content:center;cursor:pointer}
+button:enabled:hover,select:enabled:hover{border-color:#61809b;background:#303f52}
+button:enabled:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled,select:disabled{cursor:default;opacity:.49}
+button svg,h2 svg,.info svg{width:18px;height:18px;flex-shrink:0}
+button.primary{color:#092536;background:var(--accent);border-color:transparent;font-weight:650}
+button.primary:enabled:hover{background:#9fdcff}
+button.icon{padding:0;width:40px;flex-shrink:0}
+header button{height:35px;font-size:13px}
+#help,.toolbar button.icon{border:0;background:none;color:var(--muted);width:32px}
+#help svg{width:21px;height:21px}
+select,input{background:#101620;flex:1;padding:0 10px;font-weight:400}
+select{cursor:pointer}
+#connect{width:100%;margin:12px 0;height:42px}
+.specs{font-size:12px;justify-content:center;color:var(--muted);gap:7px}
+.specs b{color:#62748d}
+hr{margin:21px 0 19px;border:0;border-top:1px solid var(--line)}
+h3{margin-bottom:10px}
+h3~button{width:100%;justify-content:flex-start;margin-top:7px;border-color:#303c4d;background:#1b2432;font-size:13px;gap:11px}
+h3~button svg{color:var(--accent)}
+#ack svg{color:var(--amber)}
+section{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+nav{display:grid;grid-template-columns:repeat(6,1fr);padding:0 12px;border-bottom:1px solid var(--line)}
+nav button{border:0;border-radius:0;border-bottom:2px solid transparent;height:58px;color:var(--muted);background:transparent;padding:0 5px;gap:7px;font-size:14px}
+nav button[aria-pressed=true],nav button[aria-pressed=true]:hover{border-color:var(--accent);color:var(--accent);background:linear-gradient(transparent,#63beff0e)}
+#workspace{padding:23px 24px 21px}
+.caption{justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:17px}
+.caption h2{font-size:19px}
+.caption span{font-size:13px;color:var(--muted)}
+.caption strong{color:var(--accent);font:600 15px var(--mono)}
+.values{gap:12px;align-items:flex-start}
+.field{flex:1}
+.field select,.field input{width:100%;height:42px;font:16px var(--mono)}
+.field label{font-size:12px}
+.actions{display:grid;gap:9px;grid-template-columns:repeat(2,1fr);margin-top:11px}
+.actions button{padding:0 9px}
+.field+.field{border-left:1px solid var(--line);padding-left:22px;margin-left:10px}
+.field>.actions:only-child,.stack{margin-top:0;grid-template-columns:1fr}
+.stack button,.stack select{width:100%;height:42px}
+code{font:14px var(--mono);color:var(--accent);white-space:pre-wrap;overflow-wrap:anywhere}
+.info{color:#b0c2d8;font-size:13px;line-height:1.4;border-top:1px solid var(--line);background:#1a2432;border-radius:0 0 15px 15px;padding:12px 23px}
+.info svg,h2 svg,.TX{color:var(--accent)}
+#notice{padding:11px 15px;border-radius:9px;background:#31291e;font-size:13px;color:var(--amber);overflow-wrap:anywhere;line-height:1.4}
+.terminal{flex:1;display:flex;flex-direction:column;min-height:215px;overflow:hidden}
+.toolbar{padding:13px 18px;border-bottom:1px solid var(--line);gap:7px}
+.toolbar h2{margin-right:auto}
+.toolbar select,.toolbar button{font-size:13px;height:32px;flex:none}
+.toolbar button[aria-pressed=true]{background:#21374c;color:var(--accent)}
+#log{background:#0c121c;flex:1;overflow:auto;padding:10px 19px;font:13px/1.72 var(--mono);scrollbar-color:#38485c transparent;min-height:80px;user-select:text}
+.line{display:grid;grid-template-columns:98px 45px 1fr;padding:2px 0;align-items:baseline;gap:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.line time{color:#8394ab;font-size:12px}
+.line b{font-size:12px}
+.SYS{color:#a5b6ce}
+.meta{padding:9px 18px;font:12px var(--mono);color:var(--muted);justify-content:space-between;border-top:1px solid var(--line)}
+dialog{max-width:465px;width:92%;padding:24px;color:var(--ink);border-color:#43516a}
+dialog::backdrop{background:#01060ebd;backdrop-filter:blur(3px)}
+#content{line-height:1.55;margin:16px 0;color:#c2cfdf;overflow-wrap:anywhere}
+#content p+p{margin-top:11px}
+#content code{background:#0c121c;display:block;padding:12px;border-radius:6px;margin:12px 0}
+.end{justify-content:flex-end}
+#content button{width:100%;justify-content:space-between;margin-top:8px}
+#content button code{background:transparent;margin:0;padding:0}
+#content b{color:var(--ink)}
+.temp{flex:1;padding:12px;border-radius:8px;background:#101620}
+.temp strong{display:block;font:22px var(--mono);margin-top:6px}
+.thermal{grid-template-columns:repeat(3,1fr)}
+@media(max-height:780px){header{padding:9px 18px}main{padding:14px 17px;gap:14px}#workspace{padding:17px 20px}.instrument svg{height:110px}.sidebody{padding:14px 16px}hr{margin:14px 0}#identity{margin:4px 0 14px}h3~button{height:34px}nav button{height:48px}.toolbar{padding:10px 15px}.caption{margin-bottom:12px}section{gap:12px}}
+@media(max-width:1030px){nav button{flex-direction:column;gap:3px;height:60px;font-size:12px}.field+.field{margin:0;padding-left:12px}.values button{padding:0 7px;font-size:13px}.toolbar{gap:4px;padding:10px 12px}#workspace{padding:16px}.info{padding:10px 14px}}
+@media(max-width:880px),(max-height:630px){body{height:auto;min-height:100vh}main{grid-template-columns:minmax(0,1fr)}.instrument{display:none}aside .sidebody{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}aside label,aside hr,aside h3{display:none}#identity,#connect,h3~button{margin:0}.specs{grid-column:1/-1}.terminal{min-height:330px;max-height:50vh}header{padding:12px 15px;gap:9px}section{min-height:auto}}
+@media(max-width:600px){.brand{font-size:18px}.brand small,#mode svg,.toolbar h2 svg{display:none}header{flex-wrap:wrap}.values{flex-wrap:wrap}.field{flex-basis:100%}.field+.field{padding:0;border:none}.toolbar h2{font-size:14px}.toolbar button{padding:0 7px}.toolbar select{max-width:82px}main{padding:10px}nav{padding:0}nav button{font-size:11px;padding:0}#log{padding:8px;font-size:12px}.line{grid-template-columns:86px 28px 1fr}.line time{font-size:11px}.thermal{grid-template-columns:1fr}#status{font-size:12px}.sidebody h1{font-size:17px}.meta{font-size:11px}.sidebody button{font-size:12px;padding:0 7px}#mode{padding:0 8px}}
+.field>select+.stack{margin-top:11px}
+@media(max-width:359px){.sidebody button svg{display:none}.sidebody button{padding:0 3px}#mode{font-size:11px}}
+</style></head>
+<body>
+<header>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#67c8ff"/><path d="M8 8h5v20H8zm6 10L22 8h6l-8 10 8 10h-6z" fill="#092033"/></svg>K-Link <small>2.0</small></div>
+ <span id="status" role="status">Disconnected</span>
+ <button id="mode"></button>
+ <button id="help" title="Help" aria-label="Help" class="icon" data-icon="help"></button>
+</header>
+<main>
+ <aside class="card">
+  <div class="instrument">
+  <svg role="img" aria-label="Illustration of KingFisher Flex" viewBox="0 0 280 155" width="255" height="148">
+   <defs>
+    <linearGradient id="body"><stop stop-color="#d8e4ec"/><stop offset=".65" stop-color="#f4f9fc"/><stop offset="1" stop-color="#91a7c1"/></linearGradient>
+    <linearGradient id="blue"><stop stop-color="#1e436d"/><stop offset=".35" stop-color="#537eae"/><stop offset=".7" stop-color="#689cca"/><stop offset="1" stop-color="#23476f"/></linearGradient>
+    <linearGradient id="glass"><stop stop-color="#395975" stop-opacity=".83"/><stop offset=".45" stop-color="#8cb1ce" stop-opacity=".32"/><stop offset="1" stop-color="#315374" stop-opacity=".76"/></linearGradient>
+    <pattern id="wells" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#ccd8e6"/><circle cx="2" cy="2" r="1.2" fill="#5b748d"/></pattern>
+    <pattern id="pins" width="4" height="25" patternUnits="userSpaceOnUse"><rect width="2" height="25" fill="url(#body)"/></pattern>
+    <g id="tray"><rect width="38" height="16" fill="#93a1b4" rx="2"/><path d="M0 0h38v10H0z" fill="url(#wells)"/></g>
+   </defs>
+   <ellipse cx="143" cy="137" rx="119" ry="11" fill="#030913" opacity=".5"/>
+   <path d="M29 101h220v21q-2 24-90 22-55-1-72-10l-58 1Z" fill="url(#blue)"/>
+   <path d="M31 94h227v18c0 36-193 28-196 3H31Z" fill="url(#blue)"/>
+   <ellipse cx="164" cy="94" rx="94" ry="22" fill="#29394a" stroke="#7caacd"/>
+   <use href="#tray" transform="translate(117 78) skewY(-9)"/><use href="#tray" transform="translate(170 70) rotate(7)"/><use href="#tray" transform="translate(212 80) rotate(5)"/>
+   <use href="#tray" transform="translate(96 92) rotate(9)"/><use href="#tray" transform="translate(146 99)"/><use href="#tray" transform="translate(195 98) rotate(-7)"/>
+   <path d="M73 59C75 37 252 37 255 63L258 96C257 124 75 123 70 94Z" fill="url(#glass)" stroke="#9fb5c9"/>
+   <ellipse cx="164" cy="62" rx="91" ry="19" fill="#a7c4dd" fill-opacity=".28" stroke="#c0d5e6"/>
+   <path d="M21 31Q25 12 184 12L191 72Q160 86 86 80V119H26Z" fill="url(#body)"/>
+   <path d="M22 31Q42 13 184 12L166 22 83 28Z" fill="#b2c4d6"/>
+   <path d="M83 27Q132 13 177 17L182 69Q166 79 88 79Z" fill="#1b3045"/>
+   <path d="M89 31L114 27V72L92 75" fill="#aababf"/><path d="M163 22L173 21 178 66 163 69" fill="#73869a"/>
+   <path d="M124 19H153V41H124Z" fill="url(#body)"/><path d="M119 37L153 35 161 46 126 48Z" fill="#080f19"/>
+   <path d="M126 48L161 46 161 66 126 69Z" fill="url(#pins)"/>
+   <path d="M83 27Q122 15 177 17L182 70Q145 79 88 79Z" fill="url(#glass)" stroke="#d6e3ed"/>
+   <path d="M98 25L109 23 124 76 116 77ZM171 83h5l3 31h-6Z" fill="#eaffff" opacity=".26"/>
+   <path d="M27 38L69 36 76 76Q56 78 54 92H31Z" fill="url(#blue)"/>
+   <path d="M35 44L63 43 65 61H36Z" fill="#122946"/>
+   <path d="M37 46L61 45 62 59H38Z" fill="#85cdf5"/>
+   <path d="M40 49h19m-19 3h13m-13 3h10" stroke="#36648a" stroke-width="1.7"/>
+   <path d="M39 73h12m-6-6v12" stroke="#102d52" stroke-width="4"/>
+   <circle cx="63" cy="70" r="3" fill="#112e51"/><circle cx="57" cy="78" r="2.5" fill="#112e51"/>
+   <rect x="65" y="89" width="12" height="21" rx="3" fill="#31587e"/><circle cx="71" cy="95" r="2" fill="#a0f1ff"/><circle cx="71" cy="103" r="2" fill="#192f48"/>
+  </svg>
+  </div>
+  <div class="sidebody">
+   <h1>KingFisher Flex</h1>
+   <div id="identity">Serial connection</div>
+   <label for="port">Serial port</label>
+   <div class="row"><select id="port"></select><button class="icon" id="scan" title="Refresh ports" aria-label="Refresh ports" data-icon="refresh"></button></div>
+   <button id="connect" class="primary"></button>
+   <div class="specs">9600 baud <b>·</b> 8N1 <b>·</b> XON/XOFF</div>
+   <hr>
+   <h3>Diagnostics</h3>
+   <button id="read" data-icon="report">Read offsets</button>
+   <button id="repeat" data-icon="repeat">Check stability ×5</button>
+   <button id="reports" data-icon="list">More reports</button>
+   <button id="ack" data-icon="alert">Acknowledge error</button>
+  </div>
+ </aside>
+ <section>
+  <div class="card" id="controls">
+   <nav aria-label="Instrument controls"></nav>
+   <div id="workspace"></div>
+   <div class="info" id="hint"></div>
+  </div>
+  <div id="notice" role="alert" hidden></div>
+  <div class="card terminal">
+   <div class="toolbar">
+    <h2 data-icon="terminal">Serial log</h2>
+    <select id="filter" aria-label="Filter log"><option value="">All traffic</option><option value="TX">Sent</option><option value="RX">Received</option><option value="ERR">Issues</option></select>
+    <button class="icon" id="follow" title="Follow latest" aria-label="Follow latest" data-icon="bottom" aria-pressed="true"></button>
+    <button class="icon" id="clear" title="Clear log" aria-label="Clear log" data-icon="trash"></button>
+    <button id="export" data-icon="download">Export</button>
+   </div>
+   <div id="log" tabindex="0" aria-label="Serial traffic"></div>
+   <div class="meta"><span id="counts"></span><span id="pending"></span></div>
+  </div>
+ </section>
+</main>
+<dialog id="dialog" aria-labelledby="title"><h2 id="title"></h2><div id="content"></div><div class="end"><button id="cancel">Cancel</button><button class="primary" id="ok">Confirm</button></div></dialog>
+<script>
+'use strict';
+(()=>{
+const commands={
+ "version":"VER",
+ "quit":"QIT",
+ "check":"REP 1",
+ "serial":"REP 0",
+ "name":"REP 2",
+ "acceleration":"REP 3",
+ "memory":"REP 4",
+ "headUp":"PAR 1 0 0 -# 0 0",
+ "headDown":"PAR 1 0 0 +# 0 0",
+ "headAdjust":"MOH 0",
+ "heaterUp":"PAR 1 0 0 0 +# 0",
+ "heaterDown":"PAR 1 0 0 0 -# 0",
+ "heaterAdjust":"MOI 0",
+ "magnetMove":"PAR 1 0 # 0 0 0",
+ "magnetAdjust":"MOM 0",
+ "shieldMove":"PAR 1 0 0 0 0 #",
+ "shieldIn":"MOS 1",
+ "shieldOut":"MOS 0",
+ "roundMove":"MOR #",
+ "ack":"EAK",
+ "roundAdjust":"PAR 1 # 0 0 0 0",
+ "tempStart":"TEM 50 2700",
+ "tempCool":"TEM 15 2500",
+ "tempEnd":"TEM 0 0"
+}
+;
+const key="demo";
+const $=id=>document.getElementById(id);
+const icons={
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.1-1.5 2.4M12 17v.2',
+ refresh:'M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
+ link:'M9 15l6-6m-4-3 2-2a5 5 0 0 1 7 7l-2 2m-5 5-2 2a5 5 0 0 1-7-7l2-2',
+ power:'M12 2v10M6 5a9 9 0 1 0 12 0',
+ report:'M3 5h18M3 12h18M3 19h18M8 3v4m8 3v4m-6 3v4',
+ repeat:'M3 11V8a2 2 0 0 1 2-2h15m-4-4 4 4-4 4m5 3v3a2 2 0 0 1-2 2H4m4-4-4 4 4 4',
+ list:'M4 5h.2M4 12h.2M4 19h.2M9 5h12M9 12h12M9 19h12',
+ alert:'M10 4 2 18q-1 2 2 2h16q3 0 2-2L14 4q-2-3-4 0M12 9v4m0 3v.3',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.1',
+ terminal:'M4 5l7 7-7 7m9-1h7',
+ bottom:'M12 3v13m-6-6 6 6 6-6M4 21h16',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+ trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ head:'M4 4h16v6H4zM6 10v7m4-7v7m4-7v7m4-7v7M5 21h14',
+ magnet:'M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4ZM4 9h5m6 0h5',
+ heater:'M3 17h18v4H3ZM6 13c-4-4 4-5 0-10m6 10c-4-4 4-5 0-10m6 10c-4-4 4-5 0-10',
+ shield:'M12 2 4 5v7q0 6 8 10 8-4 8-10V5Z',
+ round:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M12 2v3m0 14v3M2 12h3m14 0h3',
+ temp:'M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v9M18 6h3m-3 4h2',
+ up:'M12 20V4m-7 7 7-7 7 7',down:'M12 4v16m-7-7 7 7 7-7',
+ sim:'M4 4h16v12H4zM8 20h8m-4-4v4M10 8l4 2-4 2Z'
+};
+const ico=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[name]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(n=>n.insertAdjacentHTML('afterbegin',ico(n.dataset.icon)));
+const native=key!=='demo'&&typeof window.linkRequest==='function';
+const labels={head:'Head',magnet:'Magnet',heater:'Heater',shield:'Shield',round:'Turntable',temp:'Temp'};
+const order=['round','magnet','head','heater','shield'];
+const faults=['','Unknown command','Head position error','Turntable position error','Magnet lift error','Heater lift error','Shield position error','Serial number already set','Invalid argument','Stored parameters lost','Address or protocol conflict','Internal error','Movement not allowed','Tip comb missing','Magnets missing','Command cannot be recorded','Insufficient memory'];
+const msg=code=>code===100?'Timer expired':faults[code]||'Unknown instrument status';
+let demo=!native,phase='off',tab='head',identified='',offsets=null,temps=null,lastTemp='',fault=0,scanning=false;
+let pending=null,remaining=0,baseline='',fragment='',verify=null,saveTimer=null;
+let entries=[],tx=0,rx=0,follow=true,dialogAction=null;
+let scrollQueued=false;const historyLimit=5000;
+const clock=()=>{const now=new Date();return now.toTimeString().slice(0,8)+'.'+String(now.getMilliseconds()).padStart(3,'0')};
+function log(kind,text){
+ const item={time:clock(),kind,text,mode:demo?'SIM':'COM'};
+ entries.push(item);
+ if(kind==='TX') tx++;
+ if(kind==='RX') rx++;
+ if(entries.length>historyLimit){const expired=entries.shift();if($("log").firstChild?.record===expired)$("log").firstChild.remove()}
+ append(item);
+ $('counts').textContent='TX '+tx+'   •   RX '+rx;
+}
+function append(e){
+ if($('filter').value && $('filter').value!==e.kind)return;
+ const node=document.createElement('div');node.className="line";node.record=e;
+ for(const [tag,val] of [['time',e.time],['b',e.kind],['span',e.text]]){
+  const child=document.createElement(tag);child.textContent=val;
+  if(tag==='b'||(tag==='span'&&e.kind==='ERR'))child.className=e.kind;
+  node.append(child);
+ }
+ const pane=$('log');pane.append(node);
+ if(pane.childElementCount>600)pane.firstChild.remove();
+ if(follow&&!scrollQueued){scrollQueued=true;requestAnimationFrame(()=>{scrollQueued=false;if(follow)pane.scrollTop=pane.scrollHeight})}
+}
+function redraw(){
+ $('log').replaceChildren();
+ entries.filter(e=>!$('filter').value||$('filter').value===e.kind).slice(-600).forEach(append);
+}
+$('filter').onchange=redraw;
+$('follow').onclick=()=>{follow=!follow;$('follow').setAttribute('aria-pressed',follow);if(follow)$('log').scrollTop=$('log').scrollHeight};
+function notify(text=''){
+ clearTimeout(saveTimer);
+ $('notice').hidden=!text;$('notice').textContent=text;
+}
+function issue(text){log('ERR',text);notify(text)}
+function modal(title,body,label,fn){
+ $('title').textContent=title;$('content').innerHTML=body;
+ $('cancel').textContent=label?'Cancel':'Close';
+ $('ok').hidden=!label;$('ok').textContent=label||'';
+ dialogAction=fn;$('dialog').showModal();$('cancel').focus();
+}
+$('cancel').onclick=()=>$('dialog').close();
+$('ok').onclick=()=>{const fn=dialogAction;$('dialog').close();fn?.()};
+$('clear').onclick=()=>modal('Clear the serial log?','Export first if you need a copy. This clears the local history and counters.','Clear log',()=>{entries=[];tx=rx=0;redraw();log('SYS','Log cleared.')});
+$('export').onclick=()=>{
+ const text='K-Link 2.0 | '+new Date().toISOString()+' | 9600 8N1 XON/XOFF\r\n'+entries.map(e=>[e.time,e.mode,e.kind,e.text].join('\t')).join('\r\n')+'\r\n';
+ if(native){post({Op:'save',Text:text});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='K-Link-simulator.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('help').onclick=()=>modal('Using K-Link', '<p><b>Connect</b> with the Flex idle and the correct serial port selected. K-Link opens the port and sends VER to enter computer control. Read offsets to inspect stored calibration.</p><p><b>Simulator</b> uses fictional replies and never sends serial traffic. Disconnect before changing modes.</p><p><b>Service controls</b> can move hardware, change heating or permanently alter offsets. Use only with training and the service manual. Disconnecting does not stop an instrument or turn off heating.</p><p><b>Serial log</b> shows the latest 600 matching entries. Export saves up to 5,000 entries across all filters. The log may include serial numbers.</p><p>KingFisher Flex Service Manual v1.1, sections 7.1 and 8.1.7.</p>');
+const initialFields={head:'',heater:'',magnet:'+10',shield:'+10',round:'+10',plate:'1'};
+const fields={...initialFields};
+const button=(action,text,icon)=>'<button data-action="'+action+'">'+(icon?ico(icon):'')+text+'</button>';
+const select=(id,options)=>'<select id="'+id+'">'+options.map(v=>'<option>'+v+'</option>').join('')+'</select>';
+const steps=()=>select('amount',['+10','+20','+30','-10','-20','-30']);
+const field=(label,id,body)=>'<div class="field"><label for="'+id+'">'+label+'</label>'+body+'</div>';
+const actions=items=>'<div class="actions">'+items+'</div>';
+const stack=items=>'<div class="actions stack">'+items+'</div>';
+const nav=document.querySelector('nav');
+for(const [id,name] of Object.entries(labels)){
+ const b=document.createElement('button');b.innerHTML=ico(id)+name;
+ b.dataset.tab=id;b.onclick=()=>{tab=id;render()};nav.append(b);
+}
+function render(){
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.tab===tab);
+ let body,title=labels[tab]+' calibration',note='Offset changes add to the stored value and persist after power-off.';
+ const offsetStep=action=>field('Offset change (steps)','amount',steps()+stack(button(action,'Apply offset','report')));
+ if(['head','heater'].includes(tab)){
+  const name=tab==='head'?'Raise head':'Lower heater';
+  body=field('Offset change (steps)','amount','<input inputmode="numeric" id="amount" placeholder="Enter steps" autocomplete="off">'+actions(button(tab+'Up','Up','up')+button(tab+'Down','Down','down')))+
+   '<div class="field"><label>Service actions</label>'+stack(button(tab+'Adjust',name,tab==='head'?'up':'down')+button('check','Read offsets','report'))+'</div>';
+ }else if(tab==='magnet'||tab==='shield'){
+  body=offsetStep(tab+'Move')+'<div class="field"><label>Service actions</label>'+stack(tab==='magnet'?button('magnetAdjust','Move to zero','magnet')+button('check','Read offsets','report'):button('shieldIn','Shield in')+button('shieldOut','Shield out'))+'</div>';
+ }else if(tab==='round'){
+  title='Turntable';
+  body=field('Plate position','plate',select('plate',[1,2,3,4,5,6,7,8])+stack(button('roundMove','Rotate to position','round')))+offsetStep('roundAdjust');
+ }else{
+  title='Temperature check';note='End check selects room temperature and stops reporting. Disconnecting leaves the setting unchanged.';
+  body='<div class="temp">Heater<strong id="block"></strong></div><div class="temp">Ambient<strong id="ambient"></strong></div>';
+ }
+ $('workspace').innerHTML='<div class="caption"><h2>'+title+'</h2><span id="reading"></span></div><div class="values">'+body+'</div>'+(tab==='temp'?'<div class="actions thermal">'+button('tempStart','Start · 50 °C')+button('tempCool','Cool · 15 °C')+button('tempEnd','End check')+'</div>':'');
+ $('hint').innerHTML=ico('info')+note;
+ for(const id of ['amount','plate']){
+  const el=$(id);if(!el)continue;
+  const fieldName=id==='amount'?tab:'plate'; el.value=fields[fieldName];
+  el.oninput=()=>{fields[fieldName]=el.value;update()};
+ }
+ for(const el of document.querySelectorAll('[data-action]')){
+  const a=el.dataset.action;
+  el.onclick=()=>prepare(a,el.textContent);
+ }
+ update();
+}
+function preview(action){
+ const template=commands[action],isOffset=template.startsWith('PAR ');
+ const val=template.includes('#')?fields[action==='roundMove'?'plate':tab]:'';
+ let line=template.replace('#',val),delta=null,next=null,valid=true;
+ if(isOffset){
+  if(['head','heater'].includes(tab))valid=/^[1-9]\d{0,4}$/.test(val)&&Number(val)<=32767;
+  else valid=/^[+-](10|20|30)$/.test(val);
+  delta=Number(line.split(' ')[order.indexOf(tab)+2]);
+  next=offsets?offsets[order.indexOf(tab)]+delta:null;
+  valid=valid&&next!==null&&Number.isInteger(next)&&next>=-32768&&next<=32767;
+ }
+ return {line,val,valid,isOffset,delta,next};
+}
+function update(){
+ const off=phase==='off',ready=phase==='ready'&&!pending,allowed=ready&&!fault;
+ const status={off:'Disconnected',opening:'Opening port',handshake:'Identifying',ready:'Connected',closing:'Disconnecting',locked:'Check connection'}[phase];
+ $('status').textContent=(demo?'Simulator · ':'')+(fault?'Error '+fault:status);
+ $('status').className=demo?'sim':fault||phase==='locked'?'wait':phase==='ready'?'online':'';
+ $('mode').innerHTML=ico('sim')+(native?(demo?'Use hardware':'Simulator'):'Simulator only');
+ $('mode').disabled=!off||!native||scanning;
+ $('port').disabled=!off||scanning;$('scan').disabled=!off||scanning||demo;
+ $('connect').innerHTML=ico(off?'link':'power')+(off?'Connect':'Disconnect');
+ $('connect').disabled=phase==='closing'||phase==='opening'||pending?.id==='QIT'||(off&&(scanning||!$('port').value));
+ $('connect').className=off?'primary':'';
+ $('identity').textContent=identified||(demo?'No hardware connected':off?'Serial connection':$('port').value+' · '+status);
+ for(const id of ['read','repeat','reports'])$(id).disabled=!allowed;
+ $('ack').disabled=!ready;
+ $('pending').textContent=pending?'Waiting for '+pending.id+' END':demo?'Simulated traffic':phase==='ready'?'Port open':'';
+ if(tab==='temp'){
+  $('reading').textContent=lastTemp?'Last report '+lastTemp:'Awaiting report';
+  $('block').textContent=temps?temps[0]+' °C':'—';
+  $('ambient').textContent=temps?temps[1]+' °C':'—';
+ }else{
+  $('reading').innerHTML='Stored offset &nbsp; <strong>'+(offsets?offsets[order.indexOf(tab)]:'—')+'</strong> steps';
+ }
+ for(const el of document.querySelectorAll('[data-action]')){
+  const p=preview(el.dataset.action);
+  el.disabled=!allowed||!p.valid;
+  el.title=!p.valid?(!offsets?'Read offsets first':'Enter a valid change within the signed 16-bit range'):p.line;
+ }
+ if(tab!=='temp'){
+  const invalid=allowed&&offsets&&fields[tab]&&Array.from(document.querySelectorAll('[data-action]')).some(btn=>!preview(btn.dataset.action).valid);
+  $('hint').innerHTML=ico('info')+(!offsets?'Read offsets before adjusting calibration. Values are stored in steps.':invalid?'Check the step count. Both the change and result must fit a signed 16-bit integer.':'Offset changes add to the stored value and persist after power-off.');
+ }
+}
+function prepare(action,title){
+ if(phase!=='ready'||pending||(fault&&action!=='ack'))return;
+ if(action==='check'){readOffsets();return}
+ const p=preview(action);if(!p.valid)return;
+ let detail='This command can move the instrument. Check clearance and follow the Flex service manual.';
+ if(p.isOffset)detail='<b>'+labels[tab]+' offset</b> &nbsp; '+offsets[order.indexOf(tab)]+' → '+p.next+' steps.<br>This change is cumulative and persists after power-off. K-Link will read back the offsets.';
+ if(action==='ack')detail='This clears the instrument error state. Confirm only after reviewing and addressing the error.';
+ if(action.startsWith('temp'))detail=action==='tempEnd'?'Select room temperature and stop temperature reports. The block may still be hot.':'This changes the temperature setting. Disconnecting does not cancel it.';
+ modal(title+'?',(demo?'<p class="warn">Simulation only</p>':'<p id="target" class="warn"></p>')+'<p>'+detail+'</p><code>'+p.line+'</code>',demo?'Simulate':'Send command',()=>{
+  if(phase!=='ready'||pending||preview(action).line!==p.line)return;
+  if(p.isOffset){verify=offsets.slice();verify[order.indexOf(tab)]=p.next;offsets=null}
+  send(action,p.val,true);
+ });
+ if(!demo)$('target').textContent=$('port').value+' · '+identified;
+}
+$('ack').onclick=()=>prepare('ack','Acknowledge instrument error');
+$('read').onclick=()=>readOffsets();
+$('repeat').onclick=()=>readOffsets(5);
+function readOffsets(count=1){remaining=count;baseline='';offsets=null;send('check')}
+$('reports').onclick=()=>{
+ modal('Instrument reports','<p>Choose a report to display in the serial log.</p>');
+ for(const [a,name] of Object.entries({serial:'Serial number',name:'Instrument name',acceleration:'Motor accelerations',memory:'Memory and protocols'})){
+  const b=document.createElement('button');b.innerHTML=name+'<code>'+commands[a]+'</code>';
+  b.onclick=()=>{$('dialog').close();$('filter').value='';redraw();send(a)};$('content').append(b);
+ }
+};
+
+// The transport is either an in-memory simulator or the embedded Windows host.
+const simValues=[12,-4,24,-18,6];
+let simTimer,simTemp,timeout,heatActive=false;
+function simulate(line){
+ const args=line.split(' '),id=args[0];
+ log('TX',line);pending.sent=true;
+ let payload=[];
+ if(id==='VER')payload=['VER KingFisher Flex • DEMO'];
+ if(id==='REP'){
+  const data=['SIM-001',simValues.join(' '),'Virtual Flex','100 80 80 80 100','524276 492780 65000 512 512'];
+  payload=['REP '+args[1]+' '+data[Number(args[1])]];
+ }
+ if(id==='PAR')simValues.forEach((v,i)=>simValues[i]=v+Number(args[i+2]));
+ if(id==='TEM'){
+  clearInterval(simTemp);
+  payload=['TEM 23 22'];
+  if(args[1]!=='0')simTemp=setInterval(()=>receive('TEM '+args[1]+' 22\r\n'),Number(args[2])*10);
+ }
+ const response=[id,...payload,id+' END 0'].join('\r\n')+'\r\n';
+ simTimer=setTimeout(()=>{receive(response.slice(0,6));receive(response.slice(6))},170);
+}
+function post(r){
+ if(demo&&r.Op!=='save'){
+  if(r.Op==='open')handle({Kind:'open',Data:'Virtual Flex'});
+  if(r.Op==='close')handle({Kind:'closed',Data:''});
+  if(r.Op==='send')simulate(pending.line);
+  return;
+ }
+ window.linkRequest(key,r).catch(err=>{
+  scanning=false;
+  if(r.Op==='open')phase='off';
+  if(['send','close'].includes(r.Op))lock('Windows communication failed. '+err);
+  else issue(String(err));
+  update();
+ });
+}
+function scan(){
+ const port=$('port');
+ if(demo){port.replaceChildren(new Option('Virtual Flex','SIM'));update();return}
+ scanning=true;update();post({Op:'scan'});
+}
+function reset(){
+ clearTimeout(simTimer);clearInterval(simTemp);clearTimeout(timeout);
+ if(fragment)log('ERR','Incomplete line: '+fragment);
+ fragment='';pending=null;remaining=0;baseline='';verify=null;identified='';fault=0;
+ offsets=null;temps=null;lastTemp='';heatActive=false;phase='off';
+ $('dialog').close();Object.assign(fields,initialFields);render();
+}
+function lock(text){
+ clearTimeout(timeout);pending=null;remaining=0;verify=null;offsets=null;phase='locked';
+ issue(text+' Check the instrument before reconnecting. No automatic retry.');update();
+}
+function closePort(){
+ phase='closing';clearTimeout(timeout);pending=null;update();post({Op:'close'});
+}
+function disconnect(){
+ if(phase==='ready'&&!pending&&!fault){send('quit');return}
+ closePort();
+}
+$('connect').onclick=()=>{
+ if(phase==='off'){
+  if(!$('port').value||scanning)return;
+  notify();phase='opening';update();post({Op:'open',Port:$('port').value});return;
+ }
+ if(!demo&&(pending||heatActive||phase==='locked'||fault)){
+  modal('Disconnect from Flex?','The instrument may remain in computer control. Disconnecting does not stop movement or heating. Verify instrument state separately.','Disconnect',disconnect);
+ }else disconnect();
+};
+$('mode').onclick=()=>{
+ if(!native||phase!=='off')return;
+ reset();demo=!demo;notify();log('SYS',demo?'Simulator on. All replies are fictional.':'Hardware mode. Choose the correct COM port.');scan();
+};
+$('scan').onclick=scan;
+$('port').onchange=update;
+function deadline(){
+ clearTimeout(timeout);
+ const wait=pending.id.startsWith('MO')?30000:pending.id==='QIT'?3500:6000;
+ timeout=setTimeout(()=>{
+  if(!pending)return;
+  const id=pending.id;
+  if(id==='QIT'){issue('QIT not confirmed. Check computer control on the Flex.');closePort();return}
+  lock('Timed out waiting for '+id+' END.'+(id==='VER'?' Check the selected port and confirm the Flex is idle.':''));
+ },wait);
+}
+function send(action,value='',confirm=false){
+ if(pending||!(phase==='ready'||(phase==='handshake'&&action==='version')))return;
+ if(fault&&action!=='ack')return;
+ const line=commands[action].replace('#',value);
+ pending={id:line.slice(0,3),action,line,start:false,sent:false,values:null,identity:''};
+ deadline();update();post({Op:'send',Action:action,Value:value,Confirm:confirm});
+}
+function handle(e){
+ const text=e.Data||'';
+ switch(e.Kind){
+ case 'ports':{
+  scanning=false;
+  const port=$('port'),old=port.value,ports=e.Ports||[];
+  port.replaceChildren(new Option(ports.length?'Choose a port':'No ports found',''));
+  for(const p of ports)port.add(new Option(p,p));
+  if(ports.includes(old))port.value=old;
+  else if(ports.length===1)port.value=ports[0];
+  log('SYS',ports.length?'Available ports: '+ports.join(', '):'No serial ports found. Connect the cable and refresh.');
+  break;
+ }
+ case 'scanError':scanning=false;$('port').replaceChildren(new Option('Scan failed',''));issue('Port scan failed. '+text);break;
+ case 'open':
+  if(phase!=='opening')return;
+  phase='handshake';log('SYS',text+' open · 9600 baud · 8N1 · XON/XOFF');send('version');break;
+ case 'closed':
+  if(pending||heatActive)log('ERR','Check instrument state. Closing the port does not stop hardware.');
+  reset();if(text)issue(text);else log('SYS','Port closed.');break;
+ case 'tx':
+  log('TX',text);
+  if(pending&&text===pending.line)pending.sent=true;
+  else if(pending)lock('Unexpected write acknowledgment.');
+  break;
+ case 'data':receive(text);return;
+ case 'rejected':lock(text);break;
+ case 'error':issue(text);break;
+ case 'saved':
+  log('SYS','Saved to '+text);
+  if($('notice').hidden){notify('Saved to '+text);saveTimer=setTimeout(()=>notify(),5500)}
+  break;
+ }
+ update();
+}
+if(native)window.onLinkEvent=handle;
+function receive(chunk){
+ fragment+=chunk;
+ const list=fragment.split(/\r\n|\r|\n/);fragment=list.pop();
+ for(const line of list){
+  const s=line.trim();if(!s)continue;
+  log('RX',line);
+  const t=s.match(/^TEM\s+(-?\d+(?:\.\d+)?|<MIN|>MAX)\s+(-?\d+(?:\.\d+)?|<MIN|>MAX)$/);
+  if(t){temps=t.slice(1);lastTemp=clock().slice(0,8);if(tab==='temp')update()}
+  if(!pending?.sent)continue;
+  const p=pending;
+  if(s===p.id){if(p.start){lock('Duplicate '+p.id+' response.');continue}p.start=true;deadline();continue}
+  if(!s.startsWith(p.id+' '))continue;
+  const end=s.match(/^[A-Z]{3} +END +(\d{1,3})$/);
+  if(end){
+   if(!p.start&&Number(end[1])===0)continue;
+   finish(p,Number(end[1]));continue;
+  }
+  if(!p.start)continue;
+  if(p.action==='version'&&!s.startsWith('VER END'))p.identity=s.slice(4).trim();
+  if(p.action==='check'){
+   const data=s.match(/^REP +1 +([+-]?\d+) +([+-]?\d+) +([+-]?\d+) +([+-]?\d+) +([+-]?\d+)$/);
+   if(data){
+    if(p.values){lock('Duplicate offset report.');continue}
+    const values=data.slice(1).map(Number);
+    if(values.every(n=>Number.isInteger(n)&&n>=-32768&&n<=32767))p.values=values;
+   }
+  }
+  deadline();
+ }
+ if(fragment.length>4096){fragment='';if(pending)lock('Oversized serial response.');else issue('Dropped oversized input line.')}
+}
+function finish(p,code){
+ clearTimeout(timeout);pending=null;
+ if(p.action==='quit'){
+  if(code)issue('QIT returned '+code+'. Check the Flex control mode.');
+  closePort();return;
+ }
+ if(code){
+  remaining=0;verify=null;offsets=null;
+  if(p.action==='version'){lock('VER returned '+code+'. '+msg(code)+'.');return}
+  if(code!==100)fault=code;
+  issue(p.id+' · '+code+' · '+msg(code)+(fault?'. Review the fault before acknowledging.':''));
+  update();return;
+ }
+ switch(p.action){
+  case 'version':
+   if(!p.identity){lock('Missing instrument identity.');return}
+   identified=p.identity;phase='ready';
+   log('SYS',demo?'Simulator connected. All readings are fictional.':'Computer control enabled. Verify the displayed instrument identity.');
+   break;
+  case 'ack':
+   fault=0;offsets=null;notify();log('SYS','Error acknowledged. Read offsets again.');break;
+  case 'check':{
+   if(!p.values){lock('Incomplete or invalid offset report.');return}
+   const actual=p.values.join(' ');
+   if(verify){
+    if(verify.join(' ')!==actual){lock('Offset verification failed. Expected '+verify.join(' ')+', received '+actual+'.');return}
+    log('SYS','Offset change verified by readback.');verify=null;
+   }
+   if(remaining>1||baseline){
+    if(baseline&&baseline!==actual){lock('Offset readings changed during the stability check.');return}
+    baseline=actual;
+    if(--remaining>0){send('check');return}
+    log('SYS','All five offset reports match.');baseline='';
+   }
+   remaining=0;offsets=p.values;
+   log('SYS','Turntable '+offsets[0]+' · Magnet '+offsets[1]+' · Head '+offsets[2]+' · Heater '+offsets[3]+' · Shield '+offsets[4]);
+   break;
+  }
+ }
+ if(p.id==='PAR'){readOffsets();return}
+ if(p.id==='TEM')heatActive=p.action!=='tempEnd';
+ update();
+}
+if(native){
+ for(const type of ['dragover','drop'])window.addEventListener(type,e=>e.preventDefault());
+ window.addEventListener('keydown',e=>{if(e.key==='F5'||(e.ctrlKey&&e.key.toLowerCase()==='r'))e.preventDefault()});
+}
+render();
+if(!native&&key!=='demo'){
+ issue('Windows interface unavailable. Restart K-Link.');
+ $('connect').disabled=true;
+}else{
+ log('SYS',demo?'Simulator ready. Connect to try the controls.':'K-Link ready. Connect only to an idle KingFisher Flex.');
+ scan();
+}
+
+})();
+</script>
+</body></html>
